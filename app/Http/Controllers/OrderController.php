@@ -150,17 +150,7 @@ class OrderController extends Controller
     {
         $this->authorize('cancel', $order);
 
-        DB::transaction(function () use ($order) {
-            foreach ($order->items as $item) {
-                // Kembalikan Book ke AVAILABLE hanya jika masih RESERVED
-                // (proteksi: jangan ubah jika sudah SOLD atau kondisi lain)
-                if ($item->book && $item->book->status === 'RESERVED') {
-                    $item->book->update(['status' => 'AVAILABLE']);
-                }
-            }
-
-            $order->update(['status' => 'CANCELLED']);
-        });
+        $order->markCancelled();
 
         return redirect()->route('orders.index')
             ->with('success', 'Order berhasil dibatalkan. Buku telah dikembalikan ke listing.');

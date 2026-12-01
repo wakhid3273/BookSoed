@@ -44,11 +44,16 @@ class PaymentPolicy
 
     /**
      * Determine whether the user can simulate payment.
-     * Only the buyer, and payment must be PENDING with E-WALLET method.
+     * Only the buyer, payment must be PENDING with E-WALLET method,
+     * and simulation must be enabled (non-production or explicit config flag).
      */
     public function simulate(User $user, Payment $payment): bool
     {
-        return $user->id === $payment->order->buyer_id
+        $simulationEnabled = config('app.env') !== 'production'
+            || config('booksoed.payment_simulation', false) === true;
+
+        return $simulationEnabled
+            && $user->id === $payment->order->buyer_id
             && $payment->payment_status === Payment::STATUS_PENDING
             && $payment->payment_method === Payment::METHOD_E_WALLET;
     }

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\Payment;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class SellerOrderController extends Controller
@@ -43,9 +45,30 @@ class SellerOrderController extends Controller
     {
         $this->authorize('process', $order);
 
-        $order->update(['status' => 'PROCESSING']);
+        $order->markProcessing();
 
         return redirect()->route('seller.orders.show', $order)
             ->with('success', 'Order sedang diproses.');
+    }
+
+    /**
+     * Seller mengonfirmasi pembayaran COD sudah diterima dari pembeli.
+     */
+    public function confirmCod(Order $order): RedirectResponse
+    {
+        $this->authorize('confirmCod', $order);
+
+        DB::transaction(function () use ($order): void {
+            $ref = 'COD-' . now()->timestamp . '-' . strtoupper(substr(md5(uniqid()), 0, 6));
+
+            $order->payment->update([
+                'payment_status' => Payment::STATUS_PAID,
+                'transaction_reference' => $ref,
+                'paid_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('seller.orders.show', $order)
+            ->with('success', 'Pembayaran COD telah dikonfirmasi diterima.');
     }
 }

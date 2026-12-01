@@ -107,6 +107,7 @@ Route::middleware('auth')->prefix('seller/orders')->name('seller.orders.')->grou
     Route::get('/', [SellerOrderController::class, 'index'])->name('index');
     Route::get('/{order}', [SellerOrderController::class, 'show'])->name('show');
     Route::post('/{order}/process', [SellerOrderController::class, 'process'])->name('process');
+    Route::post('/{order}/confirm-cod', [SellerOrderController::class, 'confirmCod'])->name('confirm-cod');
 });
 
 require __DIR__.'/auth.php';
