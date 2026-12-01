@@ -11,21 +11,20 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('orders')) {
-            Schema::create('orders', function (Blueprint $table) {
-                $table->id('order_id');
-                $table->foreignId('buyer_id')->constrained('users', 'id')->cascadeOnDelete();
-                $table->foreignId('seller_id')->constrained('users', 'id')->cascadeOnDelete();
-                $table->string('order_status')->default('pending');
-                $table->enum('fulfillment_method', ['cod', 'jeksoed'])->nullable();
-                $table->decimal('service_fee', 12, 2)->default(0);
-                $table->decimal('delivery_fee', 12, 2)->default(0);
-                $table->decimal('total_amount', 12, 2)->default(0);
-                $table->timestamp('order_date')->useCurrent();
-                $table->timestamp('completed_at')->nullable();
-                $table->timestamps();
-            });
-        }
+        Schema::create('orders', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('buyer_id')->constrained('users')->restrictOnDelete();
+            $table->foreignId('seller_id')->constrained('users')->restrictOnDelete();
+            $table->timestamp('order_date')->useCurrent();
+            $table->string('status')->default('PENDING');
+            $table->enum('fulfillment_method', ['cod', 'checkshot'])->nullable();
+            $table->decimal('subtotal', 12, 2)->default(0);
+            $table->decimal('service_fee', 12, 2)->default(0);
+            $table->decimal('delivery_fee', 12, 2)->default(0);
+            $table->decimal('total_amount', 12, 2)->default(0);
+            $table->timestamp('completed_at')->nullable();
+            $table->timestamps();
+        });
     }
 
     /**
@@ -33,6 +32,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Handled by ERP drop
+        Schema::dropIfExists('orders');
     }
 };

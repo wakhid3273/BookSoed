@@ -71,8 +71,8 @@
                         <div class="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                             <div class="flex items-start gap-4 min-w-0">
                                 <div class="w-14 h-16 rounded-lg bg-warm-100 border border-warm-200 overflow-hidden shrink-0 flex items-center justify-center text-warm-400">
-                                    @if ($item->book && $item->book->image_path)
-                                        <img src="{{ asset('storage/' . $item->book->image_path) }}" alt="{{ $item->book->title }}" class="w-full h-full object-cover">
+                                    @if ($item->book && $item->book->photo_path)
+                                        <img src="{{ asset('storage/' . $item->book->photo_path) }}" alt="{{ $item->book->title }}" class="w-full h-full object-cover">
                                     @else
                                         <span class="text-xl">📚</span>
                                     @endif
@@ -120,7 +120,7 @@
             </div>
 
             <!-- Seller Action Box -->
-            @if ($order->status === 'PENDING')
+            @can('process', $order)
                 <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-6 space-y-4 shadow-xs" x-data="{ submitting: false }">
                     <div class="flex items-start gap-3">
                         <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-lg shrink-0">
@@ -154,7 +154,39 @@
                         </button>
                     </form>
                 </div>
-            @endif
+            @else
+                @if ($order->status === 'PENDING')
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-5 text-xs text-sky-900">
+                        <p class="font-bold text-sm mb-1">ℹ️ Menunggu Pembayaran Pembeli</p>
+                        <p class="leading-relaxed">
+                            Pesanan dapat diproses setelah pembeli memilih metode <strong>COD</strong> atau menyelesaikan pembayaran <strong>E-Wallet</strong>.
+                        </p>
+                    </div>
+                @endif
+            @endcan
+
+            @can('confirmCod', $order)
+                <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-6 space-y-4 shadow-xs">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-lg shrink-0">
+                            💵
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-emerald-950 text-base">Konfirmasi Pembayaran COD Diterima</h4>
+                            <p class="text-xs text-emerald-800 leading-relaxed mt-1">
+                                Pesanan ini menggunakan metode <strong>COD</strong>. Jika uang tunai sebesar <strong>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</strong> sudah diterima saat serah terima, klik tombol di bawah untuk menandai pembayaran sebagai <strong>PAID</strong>.
+                            </p>
+                        </div>
+                    </div>
+                    <form action="{{ route('seller.orders.confirm-cod', $order) }}" method="POST"
+                          onsubmit="return confirm('Konfirmasi bahwa pembayaran COD sudah diterima?')">
+                        @csrf
+                        <button type="submit" class="btn-primary w-full sm:w-auto">
+                            ✓ Konfirmasi COD Diterima
+                        </button>
+                    </form>
+                </div>
+            @endcan
 
         </div>
     </div>

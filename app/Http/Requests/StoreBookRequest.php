@@ -25,8 +25,9 @@ class StoreBookRequest extends FormRequest
             'author'      => ['required', 'string', 'max:255'],
             'isbn'        => ['nullable', 'string', 'max:20'],
             'condition'   => ['required', 'in:NEW,LIKE_NEW,GOOD,FAIR,POOR'],
-            'price'       => ['required', 'numeric', 'min:0'],
+            'price'       => ['required', 'numeric', 'min:1000', 'max:10000000'],
             'photo'       => ['nullable', 'image', 'max:2048'],
+            'description' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
@@ -41,7 +42,8 @@ class StoreBookRequest extends FormRequest
             'condition.in'         => 'Kondisi buku tidak valid.',
             'price.required'       => 'Harga wajib diisi.',
             'price.numeric'        => 'Harga harus berupa angka.',
-            'price.min'            => 'Harga tidak boleh negatif.',
+            'price.min'            => 'Harga minimal Rp 1.000.',
+            'price.max'            => 'Harga maksimal Rp 10.000.000.',
             'photo.image'          => 'File harus berupa gambar.',
             'photo.max'            => 'Ukuran foto maksimal 2MB.',
         ];

@@ -92,10 +92,8 @@ class PaymentController extends Controller
                 'paid_at' => now(),
             ]);
 
-            // Update order status to PROCESSING
-            $payment->order->update([
-                'status' => Order::STATUS_PROCESSING,
-            ]);
+            // Update order status to PROCESSING via Order contract method
+            $payment->order->markProcessing();
         });
 
         return redirect()->route('payments.show', $payment)

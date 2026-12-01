@@ -77,32 +77,39 @@
             </div>
 
             {{-- Panel Simulasi E-Wallet --}}
-            @if ($payment->isPending() && $payment->payment_method === 'E-WALLET' && auth()->id() === $payment->order->buyer_id)
+            @can('simulate', $payment)
                 <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 space-y-4">
-                    <div>
-                        <h4 class="font-bold text-amber-900 text-sm">🧪 Simulator Gateway E-Wallet (Modul ERP)</h4>
-                        <p class="text-xs text-amber-800 mt-1 leading-relaxed">
-                            Simulasikan balasan webhooks/callback dari provider <strong>{{ $payment->ewallet_provider }}</strong>:
-                        </p>
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-200 text-amber-950 rounded-md">
+                                    SIMULASI
+                                </span>
+                                <h4 class="font-bold text-amber-900 text-sm">Simulator Gateway E-Wallet (Mode Pengembangan)</h4>
+                            </div>
+                            <p class="text-xs text-amber-800 mt-1.5 leading-relaxed">
+                                Tombol ini hanya untuk <strong>SIMULASI</strong> balasan webhook/callback dari provider <strong>{{ $payment->ewallet_provider }}</strong> (tidak memproses uang sungguhan):
+                            </p>
+                        </div>
                     </div>
 
                     <div class="flex flex-col sm:flex-row gap-3">
                         <form action="{{ route('payments.simulate-success', $payment) }}" method="POST" class="flex-1">
                             @csrf
                             <button type="submit" class="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl shadow-xs transition">
-                                ✓ Simulasikan Pembayaran Berhasil
+                                ✓ [SIMULASI] Pembayaran Berhasil
                             </button>
                         </form>
 
                         <form action="{{ route('payments.simulate-fail', $payment) }}" method="POST" class="flex-1">
                             @csrf
                             <button type="submit" class="w-full py-2.5 px-4 bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold rounded-xl shadow-xs transition">
-                                ✕ Simulasikan Pembayaran Gagal
+                                ✕ [SIMULASI] Pembayaran Gagal
                             </button>
                         </form>
                     </div>
                 </div>
-            @endif
+            @endcan
 
             {{-- Retry Action on FAILED --}}
             @if ($payment->isFailed() && auth()->id() === $payment->order->buyer_id)

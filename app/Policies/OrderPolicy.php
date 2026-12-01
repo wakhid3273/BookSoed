@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\User;
 
 class OrderPolicy
@@ -46,12 +47,38 @@ class OrderPolicy
     }
 
     /**
-     * Seller dapat mengubah Order ke PROCESSING.
+     * Seller dapat mengubah Order PENDING ke PROCESSING jika pembayaran sudah PAID atau metode COD.
      */
     public function process(User $user, Order $order): bool
     {
-        return $user->id === $order->seller_id
-            && $order->status === 'PENDING';
+        if ($user->id !== $order->seller_id || $order->status !== Order::STATUS_PENDING) {
+            return false;
+        }
+
+        $payment = $order->payment;
+        if (! $payment) {
+            return false;
+        }
+
+        return $payment->isPaid() || $payment->payment_method === Payment::METHOD_COD;
+    }
+
+    /**
+     * Seller dapat mengonfirmasi pembayaran COD sudah diterima saat serah terima.
+     */
+    public function confirmCod(User $user, Order $order): bool
+    {
+        if ($user->id !== $order->seller_id) {
+            return false;
+        }
+
+        if (! in_array($order->status, [Order::STATUS_PROCESSING, Order::STATUS_COMPLETED], true)) {
+            return false;
+        }
+
+        return $order->payment !== null
+            && $order->payment->payment_method === Payment::METHOD_COD
+            && $order->payment->isPending();
     }
 
     /**
