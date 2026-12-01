@@ -71,16 +71,16 @@
                class="w-full bg-warm-100 border border-warm-200 rounded-xl px-3.5 py-2 text-sm text-warm-500 cursor-not-allowed"
                value="{{ old('price', $book->price ?? '') }}" readonly />
     @else
-        <input id="price" name="price" type="number" step="0.01" min="0"
+        <input id="price" name="price" type="number" step="100" min="1000" max="10000000"
                class="w-full bg-warm-50 border border-warm-200 rounded-xl px-3.5 py-2 text-sm text-warm-900 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition"
-               value="{{ old('price', $book->price ?? '') }}" required placeholder="Contoh: 45000" />
+               value="{{ old('price', $book->price ?? '') }}" required placeholder="Contoh: 45000 (Min. Rp 1.000)" />
     @endif
     <x-input-error :messages="$errors->get('price')" class="mt-1" />
 </div>
 
 {{-- Photo --}}
 <div>
-    <label for="photo" class="block text-xs font-semibold text-warm-800 mb-1">Foto Sampul / Kondisi Buku <span class="text-warm-400 font-normal">(Opsional)</span></label>
+    <label for="photo" class="block text-xs font-semibold text-warm-800 mb-1">Foto Sampul / Kondisi Buku <span class="text-warm-400 font-normal">(Opsional, maks. 2MB)</span></label>
     @if (isset($book) && $book->photo_path)
         <div class="mb-3 p-3 bg-warm-50 border border-warm-200 rounded-xl flex items-center gap-3">
             <img src="{{ Storage::url($book->photo_path) }}" class="h-16 w-16 object-cover rounded-lg border border-warm-200" alt="Foto saat ini">
