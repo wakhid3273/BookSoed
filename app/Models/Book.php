@@ -7,16 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/**
- * Book model — menggabungkan fungsionalitas ERP, SCM, dan CRM.
- */
 class Book extends Model
 {
     use HasFactory;
 
+    public const STATUS_AVAILABLE = 'AVAILABLE';
+    public const STATUS_RESERVED = 'RESERVED';
+    public const STATUS_SOLD = 'SOLD';
+
     protected $fillable = [
         'user_id',
-        'seller_id',
         'category_id',
         'title',
         'author',
@@ -24,67 +24,41 @@ class Book extends Model
         'condition',
         'price',
         'photo_path',
-        'photo_url',
         'description',
         'status',
     ];
 
-    /**
-     * Alias getter untuk book_id agar kompatibel dengan SCM/CRM.
-     */
-    public function getBookIdAttribute()
-    {
-        return $this->attributes['id'] ?? null;
-    }
-
-    /**
-     * Alias getter untuk seller_id agar kompatibel dengan SCM/CRM.
-     */
-    public function getSellerIdAttribute()
-    {
-        return $this->attributes['seller_id'] ?? $this->attributes['user_id'] ?? null;
-    }
-
-    /**
-     * Alias setter untuk seller_id agar mengisi user_id bila diset.
-     */
-    public function setSellerIdAttribute($value): void
-    {
-        $this->attributes['seller_id'] = $value;
-        $this->attributes['user_id'] = $value;
-    }
-
-    /**
-     * Alias getter untuk photo_url agar kompatibel dengan views SCM.
-     */
-    public function getPhotoUrlAttribute()
-    {
-        return $this->attributes['photo_url'] ?? $this->attributes['photo_path'] ?? null;
-    }
+    protected $casts = [
+        'price' => 'decimal:2',
+    ];
 
     /**
      * Daftar kondisi buku yang valid.
+     *
+     * @return array<string, string>
      */
     public static function conditions(): array
     {
         return [
-            'NEW'      => 'Baru',
+            'NEW' => 'Baru',
             'LIKE_NEW' => 'Seperti Baru',
-            'GOOD'     => 'Baik',
-            'FAIR'     => 'Cukup',
-            'POOR'     => 'Kurang',
+            'GOOD' => 'Baik',
+            'FAIR' => 'Cukup',
+            'POOR' => 'Kurang',
         ];
     }
 
     /**
      * Daftar status listing yang valid.
+     *
+     * @return array<string, string>
      */
     public static function statuses(): array
     {
         return [
-            'AVAILABLE' => 'Tersedia',
-            'RESERVED'  => 'Dipesan',
-            'SOLD'      => 'Terjual',
+            self::STATUS_AVAILABLE => 'Tersedia',
+            self::STATUS_RESERVED => 'Dipesan',
+            self::STATUS_SOLD => 'Terjual',
         ];
     }
 

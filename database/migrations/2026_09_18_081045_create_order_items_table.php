@@ -11,15 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('order_items') && !Schema::hasTable('orderitems')) {
-            Schema::create('order_items', function (Blueprint $table) {
-                $table->id('order_item_id');
-                $table->foreignId('order_id')->constrained('orders', 'id')->cascadeOnDelete();
-                $table->foreignId('book_id')->constrained('books', 'id')->cascadeOnDelete();
-                $table->decimal('price_at_order', 12, 2);
-                $table->decimal('subtotal', 12, 2);
-            });
-        }
+        Schema::create('order_items', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
+            $table->foreignId('book_id')->constrained('books')->restrictOnDelete();
+            $table->decimal('price', 12, 2);
+            $table->integer('quantity')->default(1);
+            $table->timestamps();
+        });
     }
 
     /**
@@ -27,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Handled by ERP drop
+        Schema::dropIfExists('order_items');
     }
 };

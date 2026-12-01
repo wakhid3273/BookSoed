@@ -7,20 +7,27 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
-/**
- * Order model — menggabungkan ERP dan SCM.
- */
 class Order extends Model
 {
     use HasFactory;
+
+    /**
+     * Platform service fee (flat), dipisahkan dari delivery fee.
+     */
+    public const SERVICE_FEE = 1000;
+
+    public const STATUS_PENDING = 'PENDING';
+    public const STATUS_PROCESSING = 'PROCESSING';
+    public const STATUS_COMPLETED = 'COMPLETED';
+    public const STATUS_CANCELLED = 'CANCELLED';
 
     protected $fillable = [
         'buyer_id',
         'seller_id',
         'order_date',
         'status',
-        'order_status',
         'subtotal',
         'service_fee',
         'delivery_fee',
@@ -30,60 +37,80 @@ class Order extends Model
     ];
 
     protected $casts = [
-        'order_date'   => 'datetime',
+        'order_date' => 'datetime',
         'completed_at' => 'datetime',
-        'subtotal'     => 'decimal:2',
-        'service_fee'  => 'decimal:2',
+        'subtotal' => 'decimal:2',
+        'service_fee' => 'decimal:2',
         'delivery_fee' => 'decimal:2',
         'total_amount' => 'decimal:2',
     ];
 
     /**
-     * Platform service fee (flat), dipisahkan dari delivery fee (SCM).
-     */
-    const SERVICE_FEE = 1000;
-
-    const STATUS_PENDING = 'PENDING';
-    const STATUS_PROCESSING = 'PROCESSING';
-    const STATUS_COMPLETED = 'COMPLETED';
-    const STATUS_CANCELLED = 'CANCELLED';
-
-    /**
-     * Alias getter untuk order_id agar kompatibel dengan SCM/CRM.
-     */
-    public function getOrderIdAttribute()
-    {
-        return $this->attributes['id'] ?? null;
-    }
-
-    /**
-     * Alias getter untuk order_status.
-     */
-    public function getOrderStatusAttribute()
-    {
-        return $this->attributes['order_status'] ?? $this->attributes['status'] ?? self::STATUS_PENDING;
-    }
-
-    /**
-     * Alias setter untuk order_status agar mengupdate status ERP juga.
-     */
-    public function setOrderStatusAttribute($value): void
-    {
-        $this->attributes['order_status'] = $value;
-        $this->attributes['status'] = strtoupper($value);
-    }
-
-    /**
-     * Status yang valid.
+     * Status order yang valid.
+     *
+     * @return array<string, string>
      */
     public static function statuses(): array
     {
         return [
-            'PENDING'    => 'Menunggu',
-            'PROCESSING' => 'Diproses',
-            'COMPLETED'  => 'Selesai',
-            'CANCELLED'  => 'Dibatalkan',
+            self::STATUS_PENDING => 'Menunggu',
+            self::STATUS_PROCESSING => 'Diproses',
+            self::STATUS_COMPLETED => 'Selesai',
+            self::STATUS_CANCELLED => 'Dibatalkan',
         ];
+    }
+
+    /**
+     * Tandai order sedang diproses oleh seller.
+     */
+    public function markProcessing(): void
+    {
+        DB::transaction(function (): void {
+            $this->update([
+                'status' => self::STATUS_PROCESSING,
+            ]);
+        });
+    }
+
+    /**
+     * Selesaikan order: set status COMPLETED, completed_at, dan ubah semua buku di order menjadi SOLD.
+     */
+    public function markCompleted(): void
+    {
+        DB::transaction(function (): void {
+            $this->loadMissing('items.book');
+
+            foreach ($this->items as $item) {
+                if ($item->book) {
+                    $item->book->update(['status' => Book::STATUS_SOLD]);
+                }
+            }
+
+            $this->update([
+                'status' => self::STATUS_COMPLETED,
+                'completed_at' => now(),
+            ]);
+        });
+    }
+
+    /**
+     * Batalkan order: set status CANCELLED dan kembalikan buku RESERVED menjadi AVAILABLE.
+     */
+    public function markCancelled(): void
+    {
+        DB::transaction(function (): void {
+            $this->loadMissing('items.book');
+
+            foreach ($this->items as $item) {
+                if ($item->book && $item->book->status === Book::STATUS_RESERVED) {
+                    $item->book->update(['status' => Book::STATUS_AVAILABLE]);
+                }
+            }
+
+            $this->update([
+                'status' => self::STATUS_CANCELLED,
+            ]);
+        });
     }
 
     /**
@@ -103,7 +130,7 @@ class Order extends Model
     }
 
     /**
-     * Get the order items for this order (ERP method name).
+     * Get the order items for this order.
      */
     public function items(): HasMany
     {
@@ -111,7 +138,7 @@ class Order extends Model
     }
 
     /**
-     * Get the order items for this order (SCM method name).
+     * Alias relasi items untuk kompatibilitas.
      */
     public function orderItems(): HasMany
     {
@@ -119,7 +146,7 @@ class Order extends Model
     }
 
     /**
-     * Get the payment associated with this order (ERP).
+     * Get the payment associated with this order.
      */
     public function payment(): HasOne
     {
@@ -127,10 +154,18 @@ class Order extends Model
     }
 
     /**
-     * Get the delivery associated with this order (SCM).
+     * Get the delivery associated with this order.
      */
     public function delivery(): HasOne
     {
         return $this->hasOne(Delivery::class, 'order_id');
+    }
+
+    /**
+     * Get the review associated with this order.
+     */
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class, 'order_id');
     }
 }

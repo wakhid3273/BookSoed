@@ -11,22 +11,20 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('books')) {
-            Schema::create('books', function (Blueprint $table) {
-                $table->id('book_id');
-                $table->foreignId('seller_id')->constrained('users', 'id')->cascadeOnDelete();
-                $table->foreignId('category_id')->constrained('categories', 'id')->cascadeOnDelete();
-                $table->string('title');
-                $table->string('author');
-                $table->string('isbn')->nullable();
-                $table->string('condition')->default('GOOD');
-                $table->decimal('price', 12, 2);
-                $table->text('description')->nullable();
-                $table->string('photo_url')->nullable();
-                $table->string('status')->default('AVAILABLE');
-                $table->timestamps();
-            });
-        }
+        Schema::create('books', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('category_id')->constrained('categories')->restrictOnDelete();
+            $table->string('title');
+            $table->string('author');
+            $table->string('isbn')->nullable();
+            $table->string('condition')->default('GOOD');
+            $table->decimal('price', 12, 2);
+            $table->string('photo_path')->nullable();
+            $table->text('description')->nullable();
+            $table->string('status')->default('AVAILABLE');
+            $table->timestamps();
+        });
     }
 
     /**
@@ -34,6 +32,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        // Handled by ERP drop
+        Schema::dropIfExists('books');
     }
 };
