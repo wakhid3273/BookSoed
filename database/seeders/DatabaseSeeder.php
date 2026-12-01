@@ -19,84 +19,157 @@ class DatabaseSeeder extends Seeder
         $this->call(CategorySeeder::class);
 
         // 2. Buat Akun Dummy Admin (ERP Admin)
-        $admin = User::firstOrCreate(
+        User::firstOrCreate(
             ['email' => 'admin@booksoed.ac.id'],
             [
-                'name'        => 'Admin BookSoed',
-                'password'    => Hash::make('password'),
-                'role'        => 'admin',
-                'nim_nip'     => '198501012010121001',
+                'name' => 'Admin BookSoed',
+                'password' => Hash::make('password'),
+                'role' => 'admin',
+                'nim_nip' => '198501012010121001',
                 'is_verified' => true,
             ]
         );
 
-        // 3. Buat Akun Dummy Seller (Mahasiswa Penjual Buku)
+        // 3. Buat Akun Dummy Mahasiswa 1 (Seller)
         $seller = User::firstOrCreate(
             ['email' => 'seller@unsoed.ac.id'],
             [
-                'name'        => 'Budi Penjual',
-                'password'    => Hash::make('password'),
-                'role'        => 'student',
-                'nim_nip'     => 'H1A021001',
+                'name' => 'Budi Penjual',
+                'password' => Hash::make('password'),
+                'role' => 'student',
+                'nim_nip' => 'H1A021001',
                 'is_verified' => true,
             ]
         );
 
-        // 4. Buat Akun Dummy Buyer (Mahasiswa Pembeli Buku)
+        // 4. Buat Akun Dummy Mahasiswa 2 (Buyer)
         $buyer = User::firstOrCreate(
             ['email' => 'buyer@unsoed.ac.id'],
             [
-                'name'        => 'Siti Pembeli',
-                'password'    => Hash::make('password'),
-                'role'        => 'student',
-                'nim_nip'     => 'H1A021002',
+                'name' => 'Siti Pembeli',
+                'password' => Hash::make('password'),
+                'role' => 'student',
+                'nim_nip' => 'H1A021002',
                 'is_verified' => true,
             ]
         );
 
-        // 5. Seed Beberapa Contoh Buku Milik Seller
+        // 5. Seed 9 Contoh Buku di Kategori Buku Kuliah, Novel, dan Komik
         $kuliahCat = Category::where('name', 'Buku Kuliah')->first();
-        $novelCat  = Category::where('name', 'Novel')->first();
+        $novelCat = Category::where('name', 'Novel')->first();
+        $komikCat = Category::where('name', 'Komik')->first();
 
-        if ($kuliahCat && $seller) {
-            Book::firstOrCreate(
-                ['title' => 'Algoritma dan Pemrograman Python', 'user_id' => $seller->id],
-                [
-                    'category_id' => $kuliahCat->id,
-                    'author'      => 'Dr. Indah Unsoed',
-                    'isbn'        => '978-602-1234-56-7',
-                    'condition'   => 'LIKE_NEW',
-                    'price'       => 45000,
-                    'status'      => 'AVAILABLE',
-                    'description' => 'Buku perkuliahan Informatika semester 2, kondisi masih sangat mulus tanpa coretan.',
-                ]
-            );
+        $sampleBooks = [
+            // Buku Kuliah (3 buku)
+            [
+                'user_id' => $seller->id,
+                'category_id' => $kuliahCat?->id,
+                'title' => 'Algoritma dan Pemrograman Python',
+                'author' => 'Dr. Indah Unsoed',
+                'isbn' => '978-602-1234-56-7',
+                'condition' => 'LIKE_NEW',
+                'price' => 45000,
+                'description' => 'Buku perkuliahan Informatika semester 2, kondisi masih sangat mulus tanpa coretan.',
+            ],
+            [
+                'user_id' => $seller->id,
+                'category_id' => $kuliahCat?->id,
+                'title' => 'Sistem Informasi Manajemen ERP',
+                'author' => 'Prof. Jenderal Soedirman',
+                'isbn' => '978-602-9876-54-3',
+                'condition' => 'GOOD',
+                'price' => 60000,
+                'description' => 'Buku referensi lengkap modul ERP, SCM, dan CRM untuk mahasiswa Unsoed.',
+            ],
+            [
+                'user_id' => $seller->id,
+                'category_id' => $kuliahCat?->id,
+                'title' => 'Kalkulus Lanjut Edisi 8',
+                'author' => 'Dale Varberg',
+                'isbn' => '978-979-033-937-8',
+                'condition' => 'FAIR',
+                'price' => 55000,
+                'description' => 'Buku wajib mahasiswa teknik semester awal, ada catatan pensil tipis.',
+            ],
+            // Novel (3 buku)
+            [
+                'user_id' => $seller->id,
+                'category_id' => $novelCat?->id,
+                'title' => 'Laskar Pelangi',
+                'author' => 'Andrea Hirata',
+                'isbn' => '978-979-3062-79-2',
+                'condition' => 'GOOD',
+                'price' => 35000,
+                'description' => 'Novel inspiratif bekas koleksi pribadi, kertas masih bersih.',
+            ],
+            [
+                'user_id' => $seller->id,
+                'category_id' => $novelCat?->id,
+                'title' => 'Bumi Manusia',
+                'author' => 'Pramoedya Ananta Toer',
+                'isbn' => '978-979-9731-23-4',
+                'condition' => 'LIKE_NEW',
+                'price' => 65000,
+                'description' => 'Tetralogi Buru jilid 1, sampul rapi dan terawat.',
+            ],
+            [
+                'user_id' => $buyer->id,
+                'category_id' => $novelCat?->id,
+                'title' => 'Laut Bercerita',
+                'author' => 'Leila S. Chudori',
+                'isbn' => '978-602-424-694-5',
+                'condition' => 'LIKE_NEW',
+                'price' => 58000,
+                'description' => 'Novel fiksi sejarah, baru sekali baca di kos.',
+            ],
+            // Komik (3 buku)
+            [
+                'user_id' => $seller->id,
+                'category_id' => $komikCat?->id,
+                'title' => 'One Piece Vol. 100',
+                'author' => 'Eiichiro Oda',
+                'isbn' => '978-623-003-211-0',
+                'condition' => 'NEW',
+                'price' => 28000,
+                'description' => 'Komik edisi kolektor, masih mulus seperti baru.',
+            ],
+            [
+                'user_id' => $seller->id,
+                'category_id' => $komikCat?->id,
+                'title' => 'Detektif Conan Vol. 95',
+                'author' => 'Aoyama Gosho',
+                'isbn' => '978-602-048-901-2',
+                'condition' => 'GOOD',
+                'price' => 20000,
+                'description' => 'Halaman lengkap, tidak ada lipatan.',
+            ],
+            [
+                'user_id' => $buyer->id,
+                'category_id' => $komikCat?->id,
+                'title' => 'Si Juki: Lika-Liku Anak Kos',
+                'author' => 'Faza Meonk',
+                'isbn' => '978-602-220-198-4',
+                'condition' => 'GOOD',
+                'price' => 25000,
+                'description' => 'Komik humor kehidupan mahasiswa kos, cocok buat hiburan.',
+            ],
+        ];
+
+        foreach ($sampleBooks as $bookData) {
+            if (! $bookData['category_id']) {
+                continue;
+            }
 
             Book::firstOrCreate(
-                ['title' => 'Sistem Informasi Manajemen ERP', 'user_id' => $seller->id],
+                ['title' => $bookData['title'], 'user_id' => $bookData['user_id']],
                 [
-                    'category_id' => $kuliahCat->id,
-                    'author'      => 'Prof. Jenderal Soedirman',
-                    'isbn'        => '978-602-9876-54-3',
-                    'condition'   => 'GOOD',
-                    'price'       => 60000,
-                    'status'      => 'AVAILABLE',
-                    'description' => 'Buku referensi lengkap modul ERP, SCM, dan CRM untuk mahasiswa Unsoed.',
-                ]
-            );
-        }
-
-        if ($novelCat && $seller) {
-            Book::firstOrCreate(
-                ['title' => 'Laskar Pelangi', 'user_id' => $seller->id],
-                [
-                    'category_id' => $novelCat->id,
-                    'author'      => 'Andrea Hirata',
-                    'isbn'        => '978-979-3062-79-2',
-                    'condition'   => 'GOOD',
-                    'price'       => 35000,
-                    'status'      => 'AVAILABLE',
-                    'description' => 'Novel inspiratif bekas koleksi pribadi, kertas masih bersih.',
+                    'category_id' => $bookData['category_id'],
+                    'author' => $bookData['author'],
+                    'isbn' => $bookData['isbn'],
+                    'condition' => $bookData['condition'],
+                    'price' => $bookData['price'],
+                    'status' => Book::STATUS_AVAILABLE,
+                    'description' => $bookData['description'],
                 ]
             );
         }
