@@ -6,8 +6,10 @@ use App\Models\Book;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class OrderManagementTest extends TestCase
@@ -21,23 +23,23 @@ class OrderManagementTest extends TestCase
 
     private function makeUser(): User
     {
-        return User::factory()->create(['role' => 'user']);
+        return User::factory()->create(['role' => 'student']);
     }
 
     private function makeBook(User $seller, array $overrides = []): Book
     {
         return Book::create(array_merge([
-            'user_id'     => $seller->id,
+            'user_id' => $seller->id,
             'category_id' => $this->category()->id,
-            'title'       => 'Buku Test ' . rand(1, 9999),
-            'author'      => 'Penulis',
-            'condition'   => 'GOOD',
-            'price'       => 20000,
-            'status'      => 'AVAILABLE',
+            'title' => 'Buku Test '.rand(1, 9999),
+            'author' => 'Penulis',
+            'condition' => 'GOOD',
+            'price' => 20000,
+            'status' => 'AVAILABLE',
         ], $overrides));
     }
 
-    private function placeOrder(User $buyer, array $bookIds): \Illuminate\Testing\TestResponse
+    private function placeOrder(User $buyer, array $bookIds): TestResponse
     {
         return $this->actingAs($buyer)->post(route('orders.store'), [
             'book_ids' => $bookIds,
@@ -47,9 +49,9 @@ class OrderManagementTest extends TestCase
     // 1. Buyer dapat membuat Order dari Book AVAILABLE
     public function test_buyer_can_create_order_from_available_book(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller, ['price' => 20000]);
+        $book = $this->makeBook($seller, ['price' => 20000]);
 
         $response = $this->placeOrder($buyer, [$book->id]);
 
@@ -73,9 +75,9 @@ class OrderManagementTest extends TestCase
     // 3. Book RESERVED tidak dapat dipesan lagi
     public function test_reserved_book_cannot_be_ordered(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller, ['status' => 'RESERVED']);
+        $book = $this->makeBook($seller, ['status' => 'RESERVED']);
 
         $response = $this->placeOrder($buyer, [$book->id]);
 
@@ -86,9 +88,9 @@ class OrderManagementTest extends TestCase
     // 4. Book SOLD tidak dapat dipesan
     public function test_sold_book_cannot_be_ordered(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller, ['status' => 'SOLD']);
+        $book = $this->makeBook($seller, ['status' => 'SOLD']);
 
         $response = $this->placeOrder($buyer, [$book->id]);
 
@@ -99,11 +101,11 @@ class OrderManagementTest extends TestCase
     // 5. Order hanya boleh memiliki satu seller
     public function test_order_cannot_contain_books_from_multiple_sellers(): void
     {
-        $buyer   = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller1 = $this->makeUser();
         $seller2 = $this->makeUser();
-        $book1   = $this->makeBook($seller1);
-        $book2   = $this->makeBook($seller2);
+        $book1 = $this->makeBook($seller1);
+        $book2 = $this->makeBook($seller2);
 
         $response = $this->placeOrder($buyer, [$book1->id, $book2->id]);
 
@@ -114,9 +116,9 @@ class OrderManagementTest extends TestCase
     // 6. OrderItem menyimpan harga transaksi (snapshot)
     public function test_order_item_stores_price_at_time_of_transaction(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller, ['price' => 45000]);
+        $book = $this->makeBook($seller, ['price' => 45000]);
 
         $this->placeOrder($buyer, [$book->id]);
 
@@ -133,10 +135,10 @@ class OrderManagementTest extends TestCase
     // 7. Subtotal dihitung dengan benar
     public function test_subtotal_is_correctly_calculated(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book1  = $this->makeBook($seller, ['price' => 20000]);
-        $book2  = $this->makeBook($seller, ['price' => 15000]);
+        $book1 = $this->makeBook($seller, ['price' => 20000]);
+        $book2 = $this->makeBook($seller, ['price' => 15000]);
 
         $this->placeOrder($buyer, [$book1->id, $book2->id]);
 
@@ -147,9 +149,9 @@ class OrderManagementTest extends TestCase
     // 8. Service fee dihitung dengan benar (Rp1.000)
     public function test_service_fee_is_correctly_applied(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller, ['price' => 20000]);
+        $book = $this->makeBook($seller, ['price' => 20000]);
 
         $this->placeOrder($buyer, [$book->id]);
 
@@ -160,9 +162,9 @@ class OrderManagementTest extends TestCase
     // 9. Total amount = subtotal + service_fee
     public function test_total_amount_equals_subtotal_plus_service_fee(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller, ['price' => 20000]);
+        $book = $this->makeBook($seller, ['price' => 20000]);
 
         $this->placeOrder($buyer, [$book->id]);
 
@@ -174,9 +176,9 @@ class OrderManagementTest extends TestCase
     // 10. Book berubah menjadi RESERVED setelah Order dibuat
     public function test_book_becomes_reserved_after_order(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller);
+        $book = $this->makeBook($seller);
 
         $this->placeOrder($buyer, [$book->id]);
 
@@ -189,7 +191,7 @@ class OrderManagementTest extends TestCase
         $buyer1 = $this->makeUser();
         $buyer2 = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller);
+        $book = $this->makeBook($seller);
 
         $this->placeOrder($buyer1, [$book->id]);
         $order = Order::first();
@@ -201,10 +203,10 @@ class OrderManagementTest extends TestCase
     // 12. Seller tidak dapat melihat Order seller lain
     public function test_seller_cannot_view_other_sellers_order(): void
     {
-        $buyer   = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller1 = $this->makeUser();
         $seller2 = $this->makeUser();
-        $book    = $this->makeBook($seller1);
+        $book = $this->makeBook($seller1);
 
         $this->placeOrder($buyer, [$book->id]);
         $order = Order::first();
@@ -216,9 +218,9 @@ class OrderManagementTest extends TestCase
     // 13. Order PENDING dapat dibatalkan oleh buyer
     public function test_buyer_can_cancel_pending_order(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller);
+        $book = $this->makeBook($seller);
 
         $this->placeOrder($buyer, [$book->id]);
         $order = Order::first();
@@ -232,9 +234,9 @@ class OrderManagementTest extends TestCase
     // 14. Saat Order dibatalkan, Book kembali AVAILABLE
     public function test_book_returns_to_available_when_order_cancelled(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller);
+        $book = $this->makeBook($seller);
 
         $this->placeOrder($buyer, [$book->id]);
         $order = Order::first();
@@ -262,7 +264,7 @@ class OrderManagementTest extends TestCase
     // 16. Seller dapat melihat order miliknya di seller index
     public function test_seller_can_view_own_incoming_orders(): void
     {
-        $buyer   = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller1 = $this->makeUser();
         $seller2 = $this->makeUser();
 
@@ -279,28 +281,35 @@ class OrderManagementTest extends TestCase
         $response->assertDontSee('Buku Seller 2');
     }
 
-    // 17. Seller dapat memproses order PENDING menjadi PROCESSING
+    // 17. Seller dapat memproses order PENDING COD menjadi PROCESSING
     public function test_seller_can_process_pending_order(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller);
+        $book = $this->makeBook($seller);
 
         $this->placeOrder($buyer, [$book->id]);
         $order = Order::first();
 
+        Payment::create([
+            'order_id' => $order->id,
+            'payment_method' => Payment::METHOD_COD,
+            'amount' => $order->total_amount,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+
         $response = $this->actingAs($seller)->post(route('seller.orders.process', $order));
 
         $response->assertRedirect(route('seller.orders.show', $order));
-        $this->assertEquals('PROCESSING', $order->fresh()->status);
+        $this->assertEquals(Order::STATUS_PROCESSING, $order->fresh()->status);
     }
 
     // 18. Seller tidak dapat memproses order yang sudah PROCESSING, COMPLETED, atau CANCELLED
     public function test_seller_cannot_process_non_pending_order(): void
     {
-        $buyer  = $this->makeUser();
+        $buyer = $this->makeUser();
         $seller = $this->makeUser();
-        $book   = $this->makeBook($seller);
+        $book = $this->makeBook($seller);
 
         $this->placeOrder($buyer, [$book->id]);
         $order = Order::first();
@@ -308,5 +317,117 @@ class OrderManagementTest extends TestCase
 
         $response = $this->actingAs($seller)->post(route('seller.orders.process', $order));
         $response->assertStatus(403);
+    }
+
+    // 19. Seller tidak dapat memproses order tanpa pembayaran atau E-Wallet belum dibayar
+    public function test_seller_cannot_process_order_without_payment_or_unpaid_ewallet(): void
+    {
+        $buyer = $this->makeUser();
+        $seller = $this->makeUser();
+        $book = $this->makeBook($seller);
+
+        $this->placeOrder($buyer, [$book->id]);
+        $order = Order::first();
+
+        // Tanpa payment
+        $this->actingAs($seller)->post(route('seller.orders.process', $order))
+            ->assertStatus(403);
+
+        // Dengan E-Wallet PENDING
+        Payment::create([
+            'order_id' => $order->id,
+            'payment_method' => Payment::METHOD_E_WALLET,
+            'ewallet_provider' => 'GoPay',
+            'amount' => $order->total_amount,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($seller)->post(route('seller.orders.process', $order))
+            ->assertStatus(403);
+    }
+
+    // 20. Halaman orders.create menampilkan ringkasan buku, seller, dan total
+    public function test_buyer_can_view_order_create_page_with_selected_book(): void
+    {
+        $buyer = $this->makeUser();
+        $seller = User::factory()->create(['name' => 'Penjual Unsoed', 'role' => 'student']);
+        $book = $this->makeBook($seller, ['title' => 'Buku Pilihan', 'price' => 30000]);
+
+        $response = $this->actingAs($buyer)->get(route('orders.create', ['book_id' => $book->id]));
+
+        $response->assertOk();
+        $response->assertSee('Buku Pilihan');
+        $response->assertSee('Penjual Unsoed');
+        $response->assertSee('31.000');
+    }
+
+    // 21. Order::markCompleted menandai order COMPLETED, completed_at terisi, dan buku SOLD
+    public function test_order_mark_completed_marks_books_as_sold(): void
+    {
+        $buyer = $this->makeUser();
+        $seller = $this->makeUser();
+        $book = $this->makeBook($seller);
+
+        $this->placeOrder($buyer, [$book->id]);
+        $order = Order::first();
+        $order->markProcessing();
+        $order->markCompleted();
+
+        $order->refresh();
+        $this->assertEquals(Order::STATUS_COMPLETED, $order->status);
+        $this->assertNotNull($order->completed_at);
+        $this->assertEquals(Book::STATUS_SOLD, $book->fresh()->status);
+    }
+
+    // 22. Command orders:cancel-expired membatalkan order PENDING > 24 jam dan mengembalikan buku
+    public function test_expired_pending_orders_are_cancelled_automatically(): void
+    {
+        $buyer = $this->makeUser();
+        $seller = $this->makeUser();
+        $expiredBook = $this->makeBook($seller, ['title' => 'Buku Expired']);
+        $freshBook = $this->makeBook($seller, ['title' => 'Buku Baru']);
+
+        $this->placeOrder($buyer, [$expiredBook->id]);
+        $expiredOrder = Order::latest('id')->first();
+        Order::where('id', $expiredOrder->id)->update(['created_at' => now()->subHours(25)]);
+
+        $this->placeOrder($buyer, [$freshBook->id]);
+        $freshOrder = Order::latest('id')->first();
+
+        $this->artisan('orders:cancel-expired')->assertExitCode(0);
+
+        $this->assertEquals(Order::STATUS_CANCELLED, $expiredOrder->fresh()->status);
+        $this->assertEquals(Book::STATUS_AVAILABLE, $expiredBook->fresh()->status);
+
+        $this->assertEquals(Order::STATUS_PENDING, $freshOrder->fresh()->status);
+        $this->assertEquals(Book::STATUS_RESERVED, $freshBook->fresh()->status);
+    }
+
+    // 23. Seller dapat mengonfirmasi pembayaran COD sudah diterima
+    public function test_seller_can_confirm_cod_payment_received(): void
+    {
+        $buyer = $this->makeUser();
+        $seller = $this->makeUser();
+        $book = $this->makeBook($seller);
+
+        $this->placeOrder($buyer, [$book->id]);
+        $order = Order::first();
+
+        $payment = Payment::create([
+            'order_id' => $order->id,
+            'payment_method' => Payment::METHOD_COD,
+            'amount' => $order->total_amount,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+
+        $order->markProcessing();
+
+        $response = $this->actingAs($seller)->post(route('seller.orders.confirm-cod', $order));
+
+        $response->assertRedirect(route('seller.orders.show', $order));
+        $payment->refresh();
+        $this->assertEquals(Payment::STATUS_PAID, $payment->payment_status);
+        $this->assertNotNull($payment->paid_at);
+        $this->assertStringStartsWith('COD-', $payment->transaction_reference);
     }
 }

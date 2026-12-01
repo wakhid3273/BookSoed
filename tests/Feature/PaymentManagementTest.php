@@ -16,8 +16,11 @@ class PaymentManagementTest extends TestCase
     use RefreshDatabase;
 
     private User $buyer;
+
     private User $seller;
+
     private User $otherUser;
+
     private Order $order;
 
     protected function setUp(): void
@@ -334,5 +337,28 @@ class PaymentManagementTest extends TestCase
             'payment_method' => Payment::METHOD_COD,
         ]);
         $responseStore->assertStatus(403);
+    }
+
+    public function test_simulation_is_blocked_in_production_unless_flag_enabled(): void
+    {
+        $payment = Payment::create([
+            'order_id' => $this->order->id,
+            'payment_method' => Payment::METHOD_E_WALLET,
+            'ewallet_provider' => 'GoPay',
+            'amount' => 51000,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+
+        config(['app.env' => 'production', 'booksoed.payment_simulation' => false]);
+
+        $this->actingAs($this->buyer)
+            ->post(route('payments.simulate-success', $payment))
+            ->assertStatus(403);
+
+        config(['booksoed.payment_simulation' => true]);
+
+        $this->actingAs($this->buyer)
+            ->post(route('payments.simulate-success', $payment))
+            ->assertRedirect(route('payments.show', $payment));
     }
 }

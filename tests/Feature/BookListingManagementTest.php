@@ -4,8 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Book;
 use App\Models\Category;
-use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -23,19 +21,19 @@ class BookListingManagementTest extends TestCase
 
     private function makeSeller(): User
     {
-        return User::factory()->create(['role' => 'user']);
+        return User::factory()->create(['role' => 'student']);
     }
 
     private function makeBook(User $seller, array $overrides = []): Book
     {
         return Book::create(array_merge([
-            'user_id'     => $seller->id,
+            'user_id' => $seller->id,
             'category_id' => $this->category()->id,
-            'title'       => 'Algoritma Dasar',
-            'author'      => 'Dosen Unsoed',
-            'condition'   => 'GOOD',
-            'price'       => 45000,
-            'status'      => 'AVAILABLE',
+            'title' => 'Algoritma Dasar',
+            'author' => 'Dosen Unsoed',
+            'condition' => 'GOOD',
+            'price' => 45000,
+            'status' => 'AVAILABLE',
         ], $overrides));
     }
 
@@ -46,10 +44,10 @@ class BookListingManagementTest extends TestCase
 
         $response = $this->actingAs($seller)->post(route('books.store'), [
             'category_id' => $this->category()->id,
-            'title'       => 'Pemrograman Web',
-            'author'      => 'Dosen IT',
-            'condition'   => 'LIKE_NEW',
-            'price'       => 60000,
+            'title' => 'Pemrograman Web',
+            'author' => 'Dosen IT',
+            'condition' => 'LIKE_NEW',
+            'price' => 60000,
         ]);
 
         $response->assertRedirect(route('books.my-listings'));
@@ -63,14 +61,14 @@ class BookListingManagementTest extends TestCase
 
         $this->actingAs($seller)->post(route('books.store'), [
             'category_id' => $this->category()->id,
-            'title'       => 'Fisika Lanjut',
-            'author'      => 'Prof. Sains',
-            'condition'   => 'GOOD',
-            'price'       => 35000,
+            'title' => 'Fisika Lanjut',
+            'author' => 'Prof. Sains',
+            'condition' => 'GOOD',
+            'price' => 35000,
         ]);
 
         $this->assertDatabaseHas('books', [
-            'title'   => 'Fisika Lanjut',
+            'title' => 'Fisika Lanjut',
             'user_id' => $seller->id,
         ]);
     }
@@ -79,16 +77,16 @@ class BookListingManagementTest extends TestCase
     public function test_user_cannot_forge_another_sellers_user_id(): void
     {
         $seller = $this->makeSeller();
-        $other  = $this->makeSeller();
+        $other = $this->makeSeller();
 
         // Meskipun ada 'user_id' di payload, controller mengabaikannya
         $this->actingAs($seller)->post(route('books.store'), [
-            'user_id'     => $other->id, // dicoba di-forge
+            'user_id' => $other->id, // dicoba di-forge
             'category_id' => $this->category()->id,
-            'title'       => 'Buku Forged',
-            'author'      => 'Hacker',
-            'condition'   => 'FAIR',
-            'price'       => 10000,
+            'title' => 'Buku Forged',
+            'author' => 'Hacker',
+            'condition' => 'FAIR',
+            'price' => 10000,
         ]);
 
         $book = Book::where('title', 'Buku Forged')->first();
@@ -111,14 +109,14 @@ class BookListingManagementTest extends TestCase
     public function test_seller_can_edit_own_book(): void
     {
         $seller = $this->makeSeller();
-        $book   = $this->makeBook($seller);
+        $book = $this->makeBook($seller);
 
         $response = $this->actingAs($seller)->put(route('books.update', $book), [
             'category_id' => $this->category()->id,
-            'title'       => 'Judul Diperbarui',
-            'author'      => 'Dosen Unsoed',
-            'condition'   => 'FAIR',
-            'price'       => 40000,
+            'title' => 'Judul Diperbarui',
+            'author' => 'Dosen Unsoed',
+            'condition' => 'FAIR',
+            'price' => 40000,
         ]);
 
         $response->assertRedirect(route('books.my-listings'));
@@ -129,15 +127,15 @@ class BookListingManagementTest extends TestCase
     public function test_seller_cannot_edit_other_users_book(): void
     {
         $seller = $this->makeSeller();
-        $other  = $this->makeSeller();
-        $book   = $this->makeBook($other);
+        $other = $this->makeSeller();
+        $book = $this->makeBook($other);
 
         $response = $this->actingAs($seller)->put(route('books.update', $book), [
             'category_id' => $this->category()->id,
-            'title'       => 'Percobaan Ubah',
-            'author'      => 'x',
-            'condition'   => 'FAIR',
-            'price'       => 1000,
+            'title' => 'Percobaan Ubah',
+            'author' => 'x',
+            'condition' => 'FAIR',
+            'price' => 1000,
         ]);
 
         $response->assertStatus(403);
@@ -147,7 +145,7 @@ class BookListingManagementTest extends TestCase
     public function test_seller_can_delete_available_book_with_no_orders(): void
     {
         $seller = $this->makeSeller();
-        $book   = $this->makeBook($seller);
+        $book = $this->makeBook($seller);
 
         $response = $this->actingAs($seller)->delete(route('books.destroy', $book));
 
@@ -159,7 +157,7 @@ class BookListingManagementTest extends TestCase
     public function test_sold_book_cannot_be_deleted(): void
     {
         $seller = $this->makeSeller();
-        $book   = $this->makeBook($seller, ['status' => 'SOLD']);
+        $book = $this->makeBook($seller, ['status' => 'SOLD']);
 
         $response = $this->actingAs($seller)->delete(route('books.destroy', $book));
         $response->assertStatus(403);
@@ -196,10 +194,10 @@ class BookListingManagementTest extends TestCase
 
         $response = $this->actingAs($seller)->post(route('books.store'), [
             'category_id' => $this->category()->id,
-            'title'       => 'Buku Harga Negatif',
-            'author'      => 'X',
-            'condition'   => 'GOOD',
-            'price'       => -5000,
+            'title' => 'Buku Harga Negatif',
+            'author' => 'X',
+            'condition' => 'GOOD',
+            'price' => -5000,
         ]);
 
         $response->assertSessionHasErrors('price');
@@ -219,7 +217,7 @@ class BookListingManagementTest extends TestCase
     public function test_book_category_relationship_works(): void
     {
         $seller = $this->makeSeller();
-        $book   = $this->makeBook($seller);
+        $book = $this->makeBook($seller);
 
         $this->assertInstanceOf(Category::class, $book->category);
         $this->assertEquals('Buku Kuliah', $book->category->name);
@@ -233,5 +231,47 @@ class BookListingManagementTest extends TestCase
         $this->makeBook($seller, ['title' => 'Buku Kedua']);
 
         $this->assertCount(2, $seller->books);
+    }
+
+    // 15. Harga di bawah 1000 atau di atas 10.000.000 ditolak
+    public function test_price_below_minimum_or_above_maximum_is_rejected(): void
+    {
+        $seller = $this->makeSeller();
+
+        $tooLow = $this->actingAs($seller)->post(route('books.store'), [
+            'category_id' => $this->category()->id,
+            'title' => 'Buku Terlalu Murah',
+            'author' => 'X',
+            'condition' => 'GOOD',
+            'price' => 500,
+        ]);
+        $tooLow->assertSessionHasErrors('price');
+
+        $tooHigh = $this->actingAs($seller)->post(route('books.store'), [
+            'category_id' => $this->category()->id,
+            'title' => 'Buku Terlalu Mahal',
+            'author' => 'X',
+            'condition' => 'GOOD',
+            'price' => 10000001,
+        ]);
+        $tooHigh->assertSessionHasErrors('price');
+    }
+
+    // 16. Foto lebih dari 2MB ditolak
+    public function test_photo_exceeding_max_size_is_rejected(): void
+    {
+        Storage::fake('public');
+        $seller = $this->makeSeller();
+
+        $response = $this->actingAs($seller)->post(route('books.store'), [
+            'category_id' => $this->category()->id,
+            'title' => 'Buku Foto Besar',
+            'author' => 'X',
+            'condition' => 'GOOD',
+            'price' => 25000,
+            'photo' => UploadedFile::fake()->image('cover.jpg')->size(2049),
+        ]);
+
+        $response->assertSessionHasErrors('photo');
     }
 }
