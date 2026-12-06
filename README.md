@@ -1,58 +1,163 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# BookSoed
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+BookSoed adalah marketplace jual beli buku bekas khusus mahasiswa Universitas Jenderal Soedirman (Unsoed). Platform ini memfasilitasi mahasiswa untuk menjual dan membeli buku kuliah, novel, maupun komik bekas secara aman, lengkap dengan layanan antar antarfakultas melalui **JekSoed** (simulasi).
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Listing Buku**: Penjual dapat membuat, mengubah, dan mengelola daftar buku bekas beserta foto sampul, kondisi, harga, dan status ketersediaan.
+- **Katalog & Pencarian**: Pencarian buku publik berdasarkan judul/penulis, filter kategori, dan kondisi buku.
+- **Wishlist**: Pembeli dapat menyimpan dan mengelola daftar buku incaran.
+- **Pemesanan (Order)**: Pembuatan order dari katalog, pengelolaan order masuk oleh penjual, serta pembatalan order.
+- **Pembayaran**: Dukungan metode **E-Wallet** (simulasi) dan **COD** (konfirmasi oleh penjual).
+- **Pengiriman**: Pilihan **COD** atau layanan antar antarfakultas **JekSoed** (simulasi) beserta pelacakan status pengiriman.
+- **Ulasan & Rating Penjual**: Pembeli dapat memberi rating dan ulasan setelah pesanan selesai.
+- **Dashboard Profil**: Ringkasan aktivitas pembelian, penjualan, wishlist, dan ulasan yang diterima.
+- **Dashboard & Moderasi Admin**: Pemantauan pengguna, buku, order, pembayaran, dan pengiriman, termasuk fitur takedown listing dan nonaktifkan akun.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Teknologi
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Backend**: Laravel `^13.17` (PHP minimal `^8.3`)
+- **Frontend**: Blade, Tailwind CSS, Alpine.js, Vite
+- **Database**: SQLite (default pengembangan lokal)
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Prasyarat
 
-## Agentic Development
+- **PHP `^8.3`** dengan ekstensi `pdo_sqlite`, `sqlite3`, `fileinfo`, dan `gd` (untuk pemrosesan/validasi gambar)
+- **Composer**
+- **Node.js & npm**
+- *(Opsional di Windows)* **Laragon** untuk manajemen PHP, Composer, dan Node.js secara lokal
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
 
-```bash
-composer require laravel/boost --dev
+## Instalasi (Lokal / Windows PowerShell)
 
-php artisan boost:install
+1. Clone repositori dan masuk ke direktori proyek:
+   ```powershell
+   git clone https://github.com/wakhid3273/BookSoed.git
+   cd BookSoed
+   ```
+
+2. Install dependensi PHP:
+   ```powershell
+   composer install
+   ```
+
+3. Salin file konfigurasi `.env.example` menjadi `.env` dan generate application key:
+   ```powershell
+   Copy-Item .env.example .env
+   php artisan key:generate
+   ```
+
+4. Pastikan file database SQLite `database/database.sqlite` tersedia (buat jika belum ada):
+   ```powershell
+   if (-not (Test-Path database/database.sqlite)) { New-Item -ItemType File -Path database/database.sqlite | Out-Null }
+   ```
+
+5. Jalankan migrasi dan seeder database:
+   ```powershell
+   php artisan migrate:fresh --seed
+   ```
+
+6. Buat symbolic link storage untuk akses foto sampul buku:
+   ```powershell
+   php artisan storage:link
+   ```
+
+7. Install dependensi frontend dan build aset Vite:
+   ```powershell
+   npm install
+   npm run build
+   ```
+
+---
+
+## Menjalankan Aplikasi
+
+Jalankan server pengembangan Laravel:
+
+```powershell
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Buka aplikasi di browser pada alamat: `http://127.0.0.1:8000`
 
-## Contributing
+Untuk pengembangan frontend dengan hot-reload, jalankan Vite di terminal terpisah:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```powershell
+npm run dev
+```
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Akun Demo
 
-## Security Vulnerabilities
+Akun berikut dibuat otomatis oleh `DatabaseSeeder` dan **hanya digunakan untuk demo lokal**. Akun Penjual dan Pembeli sama-sama memiliki peran mahasiswa (`student`).
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Peran | Nama | Email | Password |
+| :--- | :--- | :--- | :--- |
+| Admin (`admin`) | Admin BookSoed | `admin@booksoed.ac.id` | `password` |
+| Penjual (`student`) | Budi Penjual | `seller@unsoed.ac.id` | `password` |
+| Pembeli (`student`) | Siti Pembeli | `buyer@unsoed.ac.id` | `password` |
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Alur Demo Singkat
+
+1. **Pemesanan & Pembayaran**: Login sebagai Pembeli (`buyer@unsoed.ac.id`), pilih buku di katalog, buat order, lalu pilih metode pembayaran (E-Wallet simulasi atau COD).
+2. **Pemrosesan oleh Penjual**: Login sebagai Penjual (`seller@unsoed.ac.id`), buka daftar order masuk, lalu proses pesanan (atau konfirmasi COD bila metode pembayaran COD).
+3. **Pengaturan Pengiriman & Penyelesaian**: Kembali sebagai Pembeli, atur pengiriman (COD atau **JekSoed**) pada detail order yang sudah berstatus diproses, pantau status pengiriman, dan selesaikan order.
+4. **Ulasan & Rating**: Setelah order selesai, Pembeli dapat memberikan ulasan dan rating untuk Penjual.
+5. **Moderasi Admin**: Login sebagai Admin (`admin@booksoed.ac.id`) untuk memantau transaksi, melakukan takedown listing buku, atau menonaktifkan akun pengguna.
+
+---
+
+## Catatan Penting
+
+- **Simulasi Pembayaran & Pengiriman**:
+  - Pembayaran **E-Wallet** dan layanan antar **JekSoed** bersifat **simulasi**.
+  - Pada `config/booksoed.php`, flag `BOOKSOED_PAYMENT_SIMULATION` (default `false` di `.env.example`) mengontrol tombol simulasi pembayaran E-Wallet. Selama `APP_ENV` bukan `production` (misalnya `local`), simulasi tetap aktif secara otomatis; ubah `BOOKSOED_PAYMENT_SIMULATION=true` jika ingin mengaktifkan simulasi pada environment `production`.
+  - Pengiriman **JekSoed** menggunakan konfigurasi `CHECKSHOT_SIMULATION=true` di `config/checkshot.php` dengan tarif dan daftar driver simulasi.
+- **Batasan Pendaftaran Akun Baru**:
+  - Pendaftaran akun baru hanya menerima email dengan domain kampus yang diizinkan di `config/booksoed.php` (`unsoed.ac.id` dan `mhs.unsoed.ac.id`) serta mewajibkan pengisian **NIM**.
+- **Pembatalan Order Kedaluwarsa**:
+  - Order berstatus `PENDING` yang tidak dibayar selama 24 jam akan dibatalkan otomatis oleh command `orders:cancel-expired` (dijadwalkan setiap jam di `routes/console.php`).
+  - Untuk pengujian atau demo lokal, jalankan secara manual atau aktifkan worker scheduler:
+    ```powershell
+    php artisan orders:cancel-expired
+    # atau jalankan scheduler secara terus-menerus:
+    php artisan schedule:work
+    ```
+
+---
+
+## Menjalankan Test
+
+```powershell
+php artisan test
+```
+
+---
+
+## Troubleshooting
+
+- **Login akun demo gagal**: Pastikan seeder sudah dijalankan dengan `php artisan migrate:fresh --seed`.
+- **Foto sampul buku tidak muncul**: Jalankan `php artisan storage:link` agar folder `storage/app/public` terhubung ke `public/storage`.
+- **Tampilan tanpa CSS / styling berantakan**: Jalankan `npm run build` (atau `npm run dev` saat pengembangan).
+- **Perubahan `.env` tidak terbaca**: Bersihkan cache konfigurasi dengan `php artisan config:clear`.
+- **Error `no such table` pada SQLite**: Pastikan file `database/database.sqlite` sudah dibuat dan migrasi sudah dijalankan (`php artisan migrate:fresh --seed`).
+
+---
+
+## Struktur Folder Penting
+
+- `app/Http/Controllers/` — Controller aplikasi (Katalog/Buku, Order, Payment, Delivery, CRM, Admin)
+- `app/Models/` — Model Eloquent (`Book`, `Order`, `Payment`, `Delivery`, `Review`, `Wishlist`, `User`, dll.)
+- `app/Services/` — Layanan bisnis & integrasi simulasi (`DeliveryService`, `MockCheckshotClient`)
+- `resources/views/` — Template Blade & komponen UI Tailwind CSS
+- `database/seeders/` — Seeder kategori, akun demo, dan contoh katalog buku
