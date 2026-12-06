@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
@@ -250,5 +251,111 @@ class AdminErpTest extends TestCase
         $response->assertOk();
         $response->assertSee('Budi Santoso');
         $response->assertDontSee('Anotheruser');
+    }
+
+    // 16. Admin dapat menonaktifkan dan mengaktifkan kembali user
+    public function test_admin_can_toggle_user_active_status_and_deactivated_user_is_logged_out(): void
+    {
+        $admin = $this->makeAdmin();
+        $student = $this->makeUser();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.toggle-active', $student))
+            ->assertRedirect();
+
+        $this->assertFalse($student->fresh()->is_active);
+
+        // Deactivated student is logged out by EnsureUserIsActive middleware
+        $this->actingAs($student->fresh())
+            ->get(route('dashboard'))
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        // Admin reactivates student
+        $this->actingAs($admin)
+            ->patch(route('admin.users.toggle-active', $student))
+            ->assertRedirect();
+
+        $this->assertTrue($student->fresh()->is_active);
+    }
+
+    // 17. Admin tidak dapat menonaktifkan akunnya sendiri dan user biasa ditolak
+    public function test_admin_cannot_deactivate_self_and_student_is_forbidden(): void
+    {
+        $admin = $this->makeAdmin();
+        $student = $this->makeUser();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.toggle-active', $admin))
+            ->assertRedirect();
+        $this->assertTrue($admin->fresh()->is_active);
+
+        $this->actingAs($student)
+            ->patch(route('admin.users.toggle-active', $admin))
+            ->assertForbidden();
+    }
+
+    // 18. Admin dapat melakukan takedown listing AVAILABLE dan buku hilang dari marketplace
+    public function test_admin_can_takedown_available_book_listing(): void
+    {
+        $admin = $this->makeAdmin();
+        $seller = $this->makeUser();
+        $availableBook = $this->makeBook($seller, ['title' => 'Buku Melanggar']);
+        $reservedBook = $this->makeBook($seller, ['title' => 'Buku Dipesan', 'status' => Book::STATUS_RESERVED]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.books.takedown', $availableBook))
+            ->assertRedirect();
+
+        $this->assertSame('TAKEN_DOWN', $availableBook->fresh()->status);
+
+        // Hidden from public marketplace
+        $this->get(route('books.index'))
+            ->assertOk()
+            ->assertDontSee('Buku Melanggar');
+
+        // RESERVED book cannot be taken down
+        $this->actingAs($admin)
+            ->patch(route('admin.books.takedown', $reservedBook))
+            ->assertRedirect();
+        $this->assertSame(Book::STATUS_RESERVED, $reservedBook->fresh()->status);
+
+        // Non-admin cannot takedown
+        $this->actingAs($seller)
+            ->patch(route('admin.books.takedown', $reservedBook))
+            ->assertForbidden();
+    }
+
+    // 19. Admin dapat melihat daftar dan detail delivery
+    public function test_admin_can_view_deliveries_list_and_detail(): void
+    {
+        $admin = $this->makeAdmin();
+        $buyer = $this->makeUser();
+        $seller = $this->makeUser();
+        $book = $this->makeBook($seller);
+        $order = $this->makeOrder($buyer, $seller, $book);
+
+        $delivery = Delivery::create([
+            'order_id' => $order->id,
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'delivery_status' => Delivery::STATUS_ASSIGNED,
+            'pickup_location' => 'FEB',
+            'destination' => 'FT',
+            'checkshot_order_id' => 'JKS-SIM-00001',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.deliveries.index'))
+            ->assertOk()
+            ->assertSee('JKS-SIM-00001');
+
+        $this->actingAs($admin)
+            ->get(route('admin.deliveries.show', $delivery))
+            ->assertOk()
+            ->assertSee('JKS-SIM-00001');
+
+        $this->actingAs($buyer)
+            ->get(route('admin.deliveries.index'))
+            ->assertForbidden();
     }
 }
