@@ -46,16 +46,17 @@
                      id="wishlist-grid">
                     @foreach($wishlists as $item)
                         @php $book = $item->book; @endphp
-                        <div class="book-card group" id="wishlist-book-{{ $book->book_id }}">
+                        @continue(!$book)
+                        <div class="book-card group" id="wishlist-book-{{ $book->id }}">
 
                             {{-- Cover + Overlay Buttons --}}
                             <div class="book-card-image relative aspect-[3/4] bg-warm-100">
-                                @if($book->photo_url)
-                                    <img src="{{ $book->photo_url }}"
+                                @if($book->photo_path)
+                                    <img src="{{ Storage::url($book->photo_path) }}"
                                          alt="{{ $book->title }}"
                                          class="w-full h-full object-cover"
                                          loading="lazy"
-                                         id="book-cover-{{ $book->book_id }}">
+                                         id="book-cover-{{ $book->id }}">
                                 @else
                                     <div class="w-full h-full flex flex-col items-center justify-center gap-2
                                                 bg-gradient-to-br from-brand-50 to-warm-100 p-3">
@@ -70,11 +71,11 @@
                                 <form method="POST"
                                       action="{{ route('crm.wishlist.toggle', $book) }}"
                                       class="absolute top-2 right-2"
-                                      id="form-remove-wishlist-{{ $book->book_id }}">
+                                      id="form-remove-wishlist-{{ $book->id }}">
                                     @csrf
                                     <button type="submit"
                                             title="Hapus dari Wishlist"
-                                            id="btn-remove-{{ $book->book_id }}"
+                                            id="btn-remove-{{ $book->id }}"
                                             class="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm border border-warm-200
                                                    flex items-center justify-center shadow-sm text-sm
                                                    hover:bg-red-50 hover:border-red-200 transition">
@@ -131,10 +132,10 @@
                                         Rp{{ number_format($book->price, 0, ',', '.') }}
                                     </span>
 
-                                    @if(strtolower($book->status) === 'available')
+                                    @if($book->status === \App\Models\Book::STATUS_AVAILABLE)
                                         <a href="{{ route('books.show', $book) }}"
                                            class="btn-sm-primary text-[10px] px-2 py-1"
-                                           id="btn-buy-{{ $book->book_id }}">
+                                           id="btn-buy-{{ $book->id }}">
                                             Beli
                                         </a>
                                     @else
@@ -145,8 +146,12 @@
                                     @endif
                                 </div>
 
+                                @php $sellerRating = $book->seller?->averageRating(); @endphp
                                 <p class="text-[10px] text-warm-400 mt-1.5 truncate">
                                     Oleh: {{ $book->seller?->name ?? 'Anonim' }}
+                                    @if($sellerRating !== null)
+                                        · <span class="text-amber-600 font-semibold">★ {{ number_format($sellerRating, 1) }}</span>
+                                    @endif
                                 </p>
                             </div>
                         </div>

@@ -13,7 +13,7 @@
                     Beri Ulasan
                 </h1>
                 <p class="text-sm text-warm-500 mt-1">
-                    Order #{{ $order->order_id }}
+                    Order #{{ $order->id }}
                     &bull; Selesai {{ $order->completed_at?->format('d M Y') }}
                 </p>
             </div>
@@ -32,8 +32,14 @@
 
                     <div class="flex-1 min-w-0">
                         <div class="text-xs text-warm-500 mb-0.5">Penjual</div>
-                        <div class="text-sm font-semibold text-warm-900">
-                            {{ $order->seller?->name ?? 'Anonim' }}
+                        <div class="text-sm font-semibold text-warm-900 flex items-center gap-2 flex-wrap">
+                            <span>{{ $order->seller?->name ?? 'Anonim' }}</span>
+                            @php $sellerAvg = $order->seller?->averageRating(); @endphp
+                            @if($sellerAvg !== null)
+                                <span class="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                                    ★ {{ number_format($sellerAvg, 1) }}/5
+                                </span>
+                            @endif
                         </div>
                     </div>
 
@@ -47,9 +53,9 @@
                 </div>
 
                 {{-- Books in order --}}
-                @if($order->orderItems->isNotEmpty())
+                @if($order->items->isNotEmpty())
                     <div class="mt-4 pt-4 border-t border-warm-100 space-y-3">
-                        @foreach($order->orderItems as $item)
+                        @foreach($order->items as $item)
                             <div class="flex items-center gap-3">
                                 <div class="w-7 h-9 rounded bg-brand-50 border border-brand-100
                                             flex items-center justify-center shrink-0 text-xs">
@@ -64,7 +70,7 @@
                                     </div>
                                 </div>
                                 <div class="text-sm font-semibold text-warm-700 shrink-0">
-                                    Rp{{ number_format($item->price_at_order, 0, ',', '.') }}
+                                    Rp{{ number_format($item->price, 0, ',', '.') }}
                                 </div>
                             </div>
                         @endforeach
