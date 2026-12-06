@@ -9,6 +9,18 @@
                 <span class="text-xs text-warm-700 font-medium truncate max-w-xs">{{ $book->title }}</span>
             </div>
 
+            @if (session('wishlist_status'))
+                <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-medium">
+                    ✓ {{ session('wishlist_status') }}
+                </div>
+            @endif
+
+            @if (auth()->id() === $book->user_id && $book->status === \App\Models\Book::STATUS_TAKEN_DOWN)
+                <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm font-medium">
+                    Listing ini diturunkan oleh admin dan tidak tampil di marketplace.
+                </div>
+            @endif
+
             <div class="bg-white rounded-2xl border border-warm-200 shadow-sm overflow-hidden">
                 <div class="grid grid-cols-1 md:grid-cols-12">
 
@@ -56,8 +68,16 @@
                                 </div>
                                 <div>
                                     <span class="text-xs text-warm-500 block">Penjual (Seller)</span>
-                                    <span class="font-semibold text-warm-900">
+                                    <span class="font-semibold text-warm-900 block">
                                         👤 {{ $book->seller->name }}
+                                    </span>
+                                    <span class="text-xs text-warm-600 mt-0.5 block">
+                                        @if ($sellerRatingCount > 0 && $sellerRatingAvg !== null)
+                                            <span class="text-amber-600 font-semibold">★ {{ number_format($sellerRatingAvg, 1) }} / 5</span>
+                                            <span>({{ $sellerRatingCount }} ulasan)</span>
+                                        @else
+                                            Belum ada ulasan
+                                        @endif
                                     </span>
                                 </div>
                                 @if ($book->isbn)
@@ -81,7 +101,7 @@
 
                         {{-- Action Buttons --}}
                         <div class="mt-8 pt-6 border-t border-warm-200 flex flex-wrap items-center gap-3">
-                            @if ($book->status === 'AVAILABLE')
+                            @if ($book->status === \App\Models\Book::STATUS_AVAILABLE)
                                 @auth
                                     @if (auth()->id() !== $book->user_id)
                                         <form action="{{ route('orders.store') }}" method="POST" class="flex-1">
@@ -110,13 +130,35 @@
                             @endif
 
                             @auth
-                                @if (auth()->id() === $book->user_id && $book->status !== 'SOLD')
-                                    <a href="{{ route('books.edit', $book) }}"
-                                       class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-amber-50 text-amber-800 border border-amber-200 text-sm font-semibold rounded-xl hover:bg-amber-100 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
-                                        ✏️ Edit Listing
-                                    </a>
+                                @if (auth()->id() !== $book->user_id)
+                                    <form action="{{ route('crm.wishlist.toggle', $book) }}" method="POST">
+                                        @csrf
+                                        <button type="submit"
+                                                class="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold rounded-xl border transition-all duration-200 {{ $isWishlisted ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' : 'bg-warm-50 text-warm-700 border-warm-200 hover:bg-warm-100' }}">
+                                            {{ $isWishlisted ? '❤️ Di Wishlist' : '🤍 Tambah ke Wishlist' }}
+                                        </button>
+                                    </form>
                                 @endif
                             @endauth
+
+                            @can('update', $book)
+                                <a href="{{ route('books.edit', $book) }}"
+                                   class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-amber-50 text-amber-800 border border-amber-200 text-sm font-semibold rounded-xl hover:bg-amber-100 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200">
+                                    ✏️ Edit Listing
+                                </a>
+                            @endcan
+
+                            @can('delete', $book)
+                                <form action="{{ route('books.destroy', $book) }}" method="POST"
+                                      onsubmit="return confirm('Yakin ingin menghapus listing buku ini?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                            class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-rose-50 text-rose-700 border border-rose-200 text-sm font-semibold rounded-xl hover:bg-rose-100 transition-all duration-200">
+                                        🗑️ Hapus Listing
+                                    </button>
+                                </form>
+                            @endcan
                         </div>
 
                     </div>
