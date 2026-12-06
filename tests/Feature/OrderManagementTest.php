@@ -431,8 +431,26 @@ class OrderManagementTest extends TestCase
         $this->assertStringStartsWith('COD-', $payment->transaction_reference);
     }
 
-    // 24. Detail Order menyediakan akses ke pengaturan pengiriman
+    // 24. Detail Order menyediakan akses ke pengaturan pengiriman saat PROCESSING
     public function test_buyer_can_access_delivery_setup_from_order_detail(): void
+    {
+        $buyer = $this->makeUser();
+        $seller = $this->makeUser();
+        $book = $this->makeBook($seller);
+
+        $this->placeOrder($buyer, [$book->id]);
+        $order = Order::first();
+        $order->markProcessing();
+
+        $response = $this->actingAs($buyer)->get(route('orders.show', $order));
+
+        $response->assertOk();
+        $response->assertSee(route('deliveries.create', $order));
+        $response->assertSee('Atur Pengiriman '.config('checkshot.service_name'));
+    }
+
+    // 25. Order PENDING tidak menampilkan tombol pengaturan pengiriman
+    public function test_pending_order_does_not_show_delivery_setup_button(): void
     {
         $buyer = $this->makeUser();
         $seller = $this->makeUser();
@@ -444,8 +462,8 @@ class OrderManagementTest extends TestCase
         $response = $this->actingAs($buyer)->get(route('orders.show', $order));
 
         $response->assertOk();
-        $response->assertSee(route('deliveries.create', $order));
-        $response->assertSee('Atur Pengiriman Jeksoed');
+        $response->assertDontSee(route('deliveries.create', $order));
+        $response->assertSee('Pengiriman dapat diatur setelah penjual memproses pesanan.');
     }
 
     // 25. Detail Order menyediakan akses tracking setelah pengiriman dibuat
