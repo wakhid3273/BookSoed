@@ -107,7 +107,7 @@
                 </div>
             </div>
 
-            {{-- SCM Delivery & JekSoed --}}
+            {{-- SCM Delivery --}}
             <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
@@ -117,7 +117,7 @@
                                 Metode: <span class="font-semibold">{{ $order->delivery->methodLabel() }}</span>
                             </p>
                         @else
-                            <p class="text-xs text-warm-500 mt-1">Pilih COD atau gunakan layanan antar JekSoed.</p>
+                            <p class="text-xs text-warm-500 mt-1">Pilih COD atau gunakan layanan antar {{ config('checkshot.service_name') }}.</p>
                         @endif
                     </div>
 
@@ -125,10 +125,14 @@
                         <a href="{{ route('deliveries.show', $order) }}" class="btn-sm-primary text-xs px-5 py-2.5">
                             📦 Lacak Pengiriman
                         </a>
-                    @elseif (auth()->id() === $order->buyer_id && $order->status !== 'CANCELLED')
+                    @elseif (auth()->id() === $order->buyer_id && $order->status === \App\Models\Order::STATUS_PROCESSING)
                         <a href="{{ route('deliveries.create', $order) }}" class="btn-sm-primary text-xs px-5 py-2.5">
-                            🚚 Atur Pengiriman Jeksoed
+                            🚚 Atur Pengiriman {{ config('checkshot.service_name') }}
                         </a>
+                    @elseif ($order->status === \App\Models\Order::STATUS_PENDING)
+                        <p class="text-xs text-warm-500 italic">
+                            Pengiriman dapat diatur setelah penjual memproses pesanan.
+                        </p>
                     @endif
                 </div>
             </div>
