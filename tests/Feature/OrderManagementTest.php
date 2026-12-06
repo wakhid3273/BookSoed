@@ -431,7 +431,7 @@ class OrderManagementTest extends TestCase
         $this->assertStringStartsWith('COD-', $payment->transaction_reference);
     }
 
-        // 24. Detail Order menyediakan akses ke pengaturan pengiriman
+    // 24. Detail Order menyediakan akses ke pengaturan pengiriman
     public function test_buyer_can_access_delivery_setup_from_order_detail(): void
     {
         $buyer = $this->makeUser();
@@ -451,19 +451,19 @@ class OrderManagementTest extends TestCase
     // 25. Detail Order menyediakan akses tracking setelah pengiriman dibuat
     public function test_buyer_can_access_delivery_tracking_from_order_detail(): void
     {
-        $this->markTestSkipped('Menunggu perbaikan modul Delivery/Checkshot (Orang 2).');
         $buyer = $this->makeUser();
         $seller = $this->makeUser();
         $book = $this->makeBook($seller);
 
         $this->placeOrder($buyer, [$book->id]);
         $order = Order::first();
+        $order->markProcessing();
 
         $this->actingAs($buyer)->post(route('deliveries.store', $order), [
-            'delivery_method' => 'jeksoed',
-            'pickup_location' => 'Gedung A',
-            'destination' => 'Asrama Putri',
-        ]);
+            'delivery_method' => 'checkshot',
+            'pickup_location' => 'FEB',
+            'destination' => 'ASRAMA',
+        ])->assertRedirect(route('deliveries.show', $order));
 
         $response = $this->actingAs($buyer)->get(route('orders.show', $order));
 

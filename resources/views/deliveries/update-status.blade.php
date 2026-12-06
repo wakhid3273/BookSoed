@@ -56,18 +56,8 @@
 
                 <div class="p-6">
                     @php
-                        $statuses = [
-                            'pending'     => 'Menunggu',
-                            'processing'  => 'Diproses',
-                            'assigned'    => 'Kurir Ditugaskan',
-                            'picked_up'   => 'Sudah Diambil',
-                            'on_delivery' => 'Dalam Pengiriman',
-                            'delivered'   => 'Terkirim',
-                            'completed'   => 'Selesai',
-                        ];
-                        $statusKeys    = array_keys($statuses);
-                        $currentIndex  = array_search($delivery->delivery_status, $statusKeys);
-                        $allowedKeys   = array_slice($statusKeys, $currentIndex);
+                        $statuses = \App\Models\Delivery::statuses();
+                        $allowedKeys = $delivery->allowedNextStatuses();
                     @endphp
 
                     <form method="POST"

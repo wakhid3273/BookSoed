@@ -107,17 +107,17 @@
                 </div>
             </div>
 
-            {{-- SCM Delivery & Jeksoed --}}
+            {{-- SCM Delivery & JekSoed --}}
             <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
                         <h3 class="font-bold text-warm-900 text-sm">Pengiriman Buku</h3>
                         @if ($order->delivery)
                             <p class="text-xs text-warm-500 mt-1">
-                                Metode: <span class="font-semibold uppercase">{{ $order->delivery->delivery_method }}</span>
+                                Metode: <span class="font-semibold">{{ $order->delivery->methodLabel() }}</span>
                             </p>
                         @else
-                            <p class="text-xs text-warm-500 mt-1">Pilih COD atau gunakan layanan antar Jeksoed.</p>
+                            <p class="text-xs text-warm-500 mt-1">Pilih COD atau gunakan layanan antar JekSoed.</p>
                         @endif
                     </div>
 

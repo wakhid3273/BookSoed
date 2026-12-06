@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\CheckshotClient;
 use App\Models\Delivery;
 use App\Models\Order;
 use App\Services\DeliveryService;
@@ -16,7 +17,8 @@ class DeliveryController extends Controller
     use AuthorizesRequests;
 
     public function __construct(
-        private DeliveryService $deliveryService
+        private DeliveryService $deliveryService,
+        private CheckshotClient $checkshotClient
     ) {}
 
     public function create(Order $order): View|RedirectResponse
@@ -32,17 +34,26 @@ class DeliveryController extends Controller
                 ->withErrors(['order' => 'Pengiriman hanya dapat diatur untuk order berstatus PROCESSING.']);
         }
 
-        return view('deliveries.create', compact('order'));
+        return view('deliveries.create', [
+            'order' => $order,
+            'faculties' => config('checkshot.faculties', []),
+            'baseFee' => (int) config('checkshot.base_fee', 3000),
+            'interFacultyFee' => (int) config('checkshot.inter_faculty_fee', 5000),
+            'serviceName' => config('checkshot.service_name', 'JekSoed'),
+            'isSimulation' => $this->checkshotClient->isSimulation(),
+        ]);
     }
 
     public function store(Request $request, Order $order): RedirectResponse
     {
         $this->authorize('create', [Delivery::class, $order]);
 
+        $facultyCodes = array_keys(config('checkshot.faculties', []));
+
         $validated = $request->validate([
             'delivery_method' => ['required', Rule::in([Delivery::METHOD_COD, Delivery::METHOD_CHECKSHOT])],
-            'pickup_location' => ['required', 'string', 'max:255'],
-            'destination' => ['required', 'string', 'max:255'],
+            'pickup_location' => ['required', 'string', Rule::in($facultyCodes)],
+            'destination' => ['required', 'string', Rule::in($facultyCodes)],
         ]);
 
         $this->deliveryService->createDeliveryRequest($order, $validated['delivery_method'], $validated);
@@ -61,7 +72,11 @@ class DeliveryController extends Controller
             return redirect()->route('deliveries.create', $order);
         }
 
-        return view('deliveries.show', compact('order'));
+        return view('deliveries.show', [
+            'order' => $order,
+            'serviceName' => config('checkshot.service_name', 'JekSoed'),
+            'isSimulation' => $this->checkshotClient->isSimulation(),
+        ]);
     }
 
     public function updateStatus(Request $request, Delivery $delivery): RedirectResponse

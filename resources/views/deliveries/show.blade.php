@@ -8,7 +8,7 @@
                     ← Kembali ke Detail Order
                 </a>
                 <span class="text-xs font-mono text-warm-500">
-                    Order #{{ str_pad($order->order_id, 5, '0', STR_PAD_LEFT) }}
+                    Order #{{ str_pad($order->id, 5, '0', STR_PAD_LEFT) }}
                 </span>
             </div>
 
@@ -20,18 +20,30 @@
                 </div>
             @endif
 
+            @if($errors->any())
+                <div class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
+                    <ul class="list-disc list-inside space-y-1">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             {{-- ── DELIVERY STATUS CARD ─────────────────────────────────── --}}
             <div class="bg-white rounded-2xl border border-warm-200 shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-warm-100 bg-warm-50/50 flex items-center justify-between">
                     <div>
                         <h1 class="font-serif text-xl font-bold text-warm-900">Tracking Pengiriman</h1>
                         <p class="text-xs text-warm-500 mt-0.5">
-                            Metode: <span class="font-semibold uppercase">{{ $order->delivery->delivery_method }}</span>
+                            Metode: <span class="font-semibold">{{ $order->delivery->methodLabel() }}</span>
+                            &bull; Ongkir: <span class="font-semibold text-brand-700">Rp {{ number_format($order->delivery_fee, 0, ',', '.') }}</span>
                         </p>
                     </div>
 
                     @php
                         $deliveryStatus = $order->delivery->delivery_status;
+                        $statusLabels = \App\Models\Delivery::statuses();
                         $statusClass = match($deliveryStatus) {
                             'completed'   => 'bg-emerald-100 text-emerald-800 border-emerald-200',
                             'delivered'   => 'bg-brand-50 text-brand-700 border-brand-200',
@@ -42,30 +54,21 @@
                         };
                     @endphp
                     <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border {{ $statusClass }}">
-                        {{ ucfirst(str_replace('_', ' ', $deliveryStatus)) }}
+                        {{ $statusLabels[$deliveryStatus] ?? ucfirst(str_replace('_', ' ', $deliveryStatus)) }}
                     </span>
                 </div>
 
                 {{-- Delivery Status Timeline --}}
                 @php
-                    $statuses = ['pending', 'processing', 'assigned', 'picked_up', 'on_delivery', 'delivered', 'completed'];
-                    $currentIdx = array_search($deliveryStatus, $statuses);
-                    $statusLabels = [
-                        'pending'     => 'Menunggu',
-                        'processing'  => 'Diproses',
-                        'assigned'    => 'Kurir Ditugaskan',
-                        'picked_up'   => 'Sudah Diambil',
-                        'on_delivery' => 'Dalam Pengiriman',
-                        'delivered'   => 'Terkirim',
-                        'completed'   => 'Selesai',
-                    ];
+                    $statuses = array_keys($statusLabels);
+                    $currentIdx = array_search($deliveryStatus, $statuses, true);
                 @endphp
 
                 <div class="px-6 py-5">
                     <div class="flex items-center gap-1 overflow-x-auto pb-2" id="delivery-timeline">
                         @foreach($statuses as $idx => $status)
                             @php
-                                $isDone    = $idx <= $currentIdx;
+                                $isDone    = $currentIdx !== false && $idx <= $currentIdx;
                                 $isCurrent = $idx === $currentIdx;
                             @endphp
                             <div class="flex items-center shrink-0">
@@ -84,7 +87,7 @@
                                 </div>
                                 @if(!$loop->last)
                                     <div class="w-6 h-0.5 mb-5 mx-0.5 shrink-0
-                                                {{ $idx < $currentIdx ? 'bg-emerald-300' : 'bg-warm-200' }}">
+                                                {{ $currentIdx !== false && $idx < $currentIdx ? 'bg-emerald-300' : 'bg-warm-200' }}">
                                     </div>
                                 @endif
                             </div>
@@ -101,24 +104,31 @@
                         <div class="space-y-2 text-sm">
                             <div class="flex gap-2">
                                 <span class="text-warm-500 shrink-0">Dari:</span>
-                                <span class="font-medium text-warm-900">{{ $order->delivery->pickup_location }}</span>
+                                <span class="font-medium text-warm-900">{{ \App\Models\Delivery::locationLabel($order->delivery->pickup_location) }}</span>
                             </div>
                             <div class="flex gap-2">
                                 <span class="text-warm-500 shrink-0">Ke:</span>
-                                <span class="font-medium text-warm-900">{{ $order->delivery->destination }}</span>
+                                <span class="font-medium text-warm-900">{{ \App\Models\Delivery::locationLabel($order->delivery->destination) }}</span>
                             </div>
                         </div>
                     </div>
 
-                    @if($order->delivery->delivery_method === 'jeksoed')
+                    @if($order->delivery->delivery_method === \App\Models\Delivery::METHOD_CHECKSHOT)
                         <div class="bg-brand-50 rounded-xl border border-brand-200 p-4">
-                            <h4 class="text-xs font-semibold text-brand-700 uppercase tracking-widest mb-3">
-                                Info Kurir Jeksoed
-                            </h4>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <h4 class="text-xs font-semibold text-brand-700 uppercase tracking-widest">
+                                    Info Kurir {{ $serviceName }}
+                                </h4>
+                                @if ($isSimulation)
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+                                        SIMULASI
+                                    </span>
+                                @endif
+                            </div>
                             <div class="space-y-2 text-sm">
                                 <div class="flex gap-2">
                                     <span class="text-warm-500 shrink-0">Order ID:</span>
-                                    <span class="font-medium text-warm-900">{{ $order->delivery->jeksoed_order_id ?? '-' }}</span>
+                                    <span class="font-mono font-medium text-warm-900">{{ $order->delivery->checkshot_order_id ?? '-' }}</span>
                                 </div>
                                 <div class="flex gap-2">
                                     <span class="text-warm-500 shrink-0">Nama:</span>
@@ -133,13 +143,60 @@
                     @endif
                 </div>
 
-                {{-- Action: Update Status (for seller) --}}
-                <div class="px-6 pb-6 border-t border-warm-100 pt-4">
-                    <a href="{{ route('deliveries.update-status', $order->delivery) }}"
-                       class="btn-sm-primary text-xs">
-                        📦 Update Status Pengiriman
-                    </a>
-                </div>
+                {{-- Action: Confirm Received (Buyer when delivered) --}}
+                @can('confirmReceived', $order->delivery)
+                    <div class="px-6 pb-6 border-t border-warm-100 pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-emerald-50/50">
+                        <p class="text-xs text-emerald-900">
+                            Buku sudah sampai? Konfirmasi penerimaan untuk menyelesaikan pesanan ini.
+                        </p>
+                        <form method="POST" action="{{ route('deliveries.update-status', $order->delivery) }}"
+                              onsubmit="return confirm('Konfirmasi bahwa buku telah diterima? Pesanan akan ditandai SELESAI.')">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="delivery_status" value="{{ \App\Models\Delivery::STATUS_COMPLETED }}">
+                            <button type="submit" class="btn-sm-primary text-xs">
+                                ✓ Pesanan Diterima
+                            </button>
+                        </form>
+                    </div>
+                @endcan
+
+                {{-- Action: Update Status (Seller or Admin only) --}}
+                @php
+                    $nextStatuses = $order->delivery->allowedNextStatuses();
+                    $canSellerOrAdminUpdate = auth()->user()?->isAdmin() || auth()->id() === $order->seller_id;
+                @endphp
+
+                @if ($canSellerOrAdminUpdate && count($nextStatuses) > 0)
+                    <div class="px-6 pb-6 border-t border-warm-100 pt-4">
+                        <form method="POST"
+                              action="{{ route('deliveries.update-status', $order->delivery) }}"
+                              class="flex flex-col sm:flex-row sm:items-end gap-3"
+                              id="inline-update-status-form">
+                            @csrf
+                            @method('PATCH')
+                            <div class="flex-1">
+                                <label for="delivery_status"
+                                       class="block text-xs font-semibold text-warm-700 uppercase tracking-widest mb-1.5">
+                                    Perbarui Status Pengiriman (Seller / Admin)
+                                </label>
+                                <select id="delivery_status"
+                                        name="delivery_status"
+                                        class="w-full bg-warm-50 border border-warm-200 rounded-xl px-4 py-2 text-sm text-warm-900
+                                               focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                                    @foreach ($nextStatuses as $nextStatus)
+                                        <option value="{{ $nextStatus }}">
+                                            {{ $statusLabels[$nextStatus] ?? $nextStatus }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-sm-primary text-xs px-5 py-2.5 shrink-0">
+                                📦 Update Status
+                            </button>
+                        </form>
+                    </div>
+                @endif
             </div>
 
         </div>
@@ -147,7 +204,6 @@
 
     @push('scripts')
     <script>
-        // Auto-dismiss flash alert
         const flash = document.getElementById('delivery-flash');
         if (flash) {
             setTimeout(() => {

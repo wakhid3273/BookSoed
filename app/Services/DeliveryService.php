@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\CheckshotClient;
 use App\Models\Delivery;
 use App\Models\Order;
 use Illuminate\Support\Facades\DB;
@@ -9,6 +10,10 @@ use Illuminate\Validation\ValidationException;
 
 class DeliveryService
 {
+    public function __construct(
+        private CheckshotClient $checkshotClient
+    ) {}
+
     /**
      * @param  array<string, mixed>  $data
      *
@@ -36,12 +41,18 @@ class DeliveryService
             $checkshotData = [];
 
             if ($method === Delivery::METHOD_CHECKSHOT) {
-                $deliveryFee = 5000;
+                $dispatch = $this->checkshotClient->dispatchCourier(
+                    $lockedOrder,
+                    (string) $data['pickup_location'],
+                    (string) $data['destination']
+                );
+
+                $deliveryFee = $dispatch['fee'];
                 $status = Delivery::STATUS_ASSIGNED;
                 $checkshotData = [
-                    'checkshot_order_id' => 'JKS-SIM-'.str_pad((string) $lockedOrder->id, 5, '0', STR_PAD_LEFT),
-                    'driver_name' => 'Kurir Simulasi #'.(($lockedOrder->id % 4) + 1),
-                    'driver_phone' => '0812-3400-010'.(($lockedOrder->id % 4) + 1),
+                    'checkshot_order_id' => $dispatch['checkshot_order_id'],
+                    'driver_name' => $dispatch['driver_name'],
+                    'driver_phone' => $dispatch['driver_phone'],
                 ];
             }
 
