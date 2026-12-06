@@ -45,18 +45,19 @@ class BookPolicy
 
     /**
      * Only the seller (owner) can update their own listing.
-     * Editing is blocked if the book is SOLD.
+     * Editing is blocked if the book is SOLD or TAKEN_DOWN.
      * Editing price is blocked if the book is RESERVED.
      */
     public function update(User $user, Book $book): bool
     {
-        return $user->id === $book->user_id && $book->status !== 'SOLD';
+        return $user->id === $book->user_id
+            && ! in_array($book->status, [Book::STATUS_SOLD, Book::STATUS_TAKEN_DOWN], true);
     }
 
     /**
      * Only the seller (owner) can delete their listing.
      * Deletion is blocked if the book has been part of any order (has order items).
-     * Deletion is blocked if status is RESERVED or SOLD.
+     * Deletion is blocked if status is RESERVED, SOLD, or TAKEN_DOWN.
      */
     public function delete(User $user, Book $book): bool
     {
@@ -64,7 +65,7 @@ class BookPolicy
             return false;
         }
 
-        if (in_array($book->status, ['RESERVED', 'SOLD'])) {
+        if (in_array($book->status, [Book::STATUS_RESERVED, Book::STATUS_SOLD, Book::STATUS_TAKEN_DOWN], true)) {
             return false;
         }
 

@@ -61,6 +61,11 @@
                                                 <div>
                                                     <p class="font-bold text-warm-900 leading-snug">{{ $book->title }}</p>
                                                     <p class="text-warm-500 text-xs mt-0.5">{{ $book->author }}</p>
+                                                    @if ($book->status === \App\Models\Book::STATUS_TAKEN_DOWN)
+                                                        <p class="text-rose-700 text-xs font-medium mt-1">
+                                                            Listing ini diturunkan oleh admin dan tidak tampil di marketplace.
+                                                        </p>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </td>
@@ -82,13 +87,13 @@
                                                    class="px-2.5 py-1.5 bg-warm-100 text-warm-700 hover:bg-warm-200 text-xs font-semibold rounded-lg transition">
                                                     Lihat
                                                 </a>
-                                                @if ($book->status !== 'SOLD')
+                                                @can('update', $book)
                                                     <a href="{{ route('books.edit', $book) }}"
                                                        class="px-2.5 py-1.5 bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 text-xs font-semibold rounded-lg transition">
                                                         Edit
                                                     </a>
-                                                @endif
-                                                @if ($book->status === 'AVAILABLE' && !$book->orderItems()->exists())
+                                                @endcan
+                                                @can('delete', $book)
                                                     <form action="{{ route('books.destroy', $book) }}" method="POST"
                                                           onsubmit="return confirm('Yakin ingin menghapus listing buku ini?')">
                                                         @csrf
@@ -98,7 +103,7 @@
                                                             Hapus
                                                         </button>
                                                     </form>
-                                                @endif
+                                                @endcan
                                             </div>
                                         </td>
                                     </tr>
