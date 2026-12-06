@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -17,9 +18,18 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const ROLE_ADMIN = 'admin';
+
+    public const ROLE_STUDENT = 'student';
+
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role === self::ROLE_STUDENT;
     }
 
     /**
@@ -39,7 +49,7 @@ class User extends Authenticatable
     /**
      * Get the books listed by this user as seller.
      */
-    public function books(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function books(): HasMany
     {
         return $this->hasMany(Book::class, 'user_id');
     }
@@ -47,7 +57,7 @@ class User extends Authenticatable
     /**
      * Get the orders placed by this user as buyer.
      */
-    public function buyerOrders(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function buyerOrders(): HasMany
     {
         return $this->hasMany(Order::class, 'buyer_id');
     }
@@ -55,7 +65,7 @@ class User extends Authenticatable
     /**
      * Get the orders received by this user as seller.
      */
-    public function sellerOrders(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function sellerOrders(): HasMany
     {
         return $this->hasMany(Order::class, 'seller_id');
     }
@@ -63,16 +73,42 @@ class User extends Authenticatable
     /**
      * Get the wishlists for the user (CRM).
      */
-    public function wishlists(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function wishlists(): HasMany
     {
         return $this->hasMany(Wishlist::class, 'user_id');
     }
 
     /**
-     * Get the reviews written by the user (CRM).
+     * Get the reviews written by the user as buyer (CRM).
      */
-    public function reviews(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function reviews(): HasMany
     {
-        return $this->hasMany(Review::class, 'user_id');
+        return $this->hasMany(Review::class, 'buyer_id');
+    }
+
+    /**
+     * Get the reviews received by the user as seller (CRM).
+     */
+    public function receivedReviews(): HasMany
+    {
+        return $this->hasMany(Review::class, 'seller_id');
+    }
+
+    /**
+     * Average rating received as seller (1-5), or null when unrated.
+     */
+    public function averageRating(): ?float
+    {
+        $avg = $this->receivedReviews()->avg('rating');
+
+        return $avg !== null ? round((float) $avg, 1) : null;
+    }
+
+    /**
+     * Total number of reviews received as seller.
+     */
+    public function reviewsCount(): int
+    {
+        return $this->receivedReviews()->count();
     }
 }
