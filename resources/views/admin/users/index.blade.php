@@ -11,6 +11,18 @@
                 </div>
             </div>
 
+            @if (session('success'))
+                <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-medium">
+                    ✓ {{ session('success') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm font-medium">
+                    ✕ {{ session('error') }}
+                </div>
+            @endif
+
             {{-- Search --}}
             <form method="GET" action="{{ route('admin.users.index') }}" class="flex gap-2">
                 <div class="relative flex-1 max-w-sm">
@@ -38,9 +50,9 @@
                                     <th class="px-6 py-3.5">Nama</th>
                                     <th class="px-4 py-3.5">Email</th>
                                     <th class="px-4 py-3.5 text-center">Role</th>
+                                    <th class="px-4 py-3.5 text-center">Status Akun</th>
                                     <th class="px-4 py-3.5 text-center">Listing</th>
-                                    <th class="px-4 py-3.5 text-center">Order (Buyer)</th>
-                                    <th class="px-4 py-3.5 text-center">Order (Seller)</th>
+                                    <th class="px-4 py-3.5 text-center">Order (B/S)</th>
                                     <th class="px-4 py-3.5 text-right">Bergabung</th>
                                     <th class="px-6 py-3.5 text-center">Aksi</th>
                                 </tr>
@@ -65,15 +77,38 @@
                                                 {{ $user->role === 'admin' ? 'Admin' : 'Mahasiswa' }}
                                             </span>
                                         </td>
+                                        <td class="px-4 py-4 text-center">
+                                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full border
+                                                {{ $user->isActive()
+                                                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                   : 'bg-rose-50 text-rose-700 border-rose-200' }}">
+                                                {{ $user->isActive() ? 'Aktif' : 'Nonaktif' }}
+                                            </span>
+                                        </td>
                                         <td class="px-4 py-4 text-center text-xs font-mono text-warm-800">{{ $user->books_count }}</td>
-                                        <td class="px-4 py-4 text-center text-xs font-mono text-warm-800">{{ $user->buyer_orders_count }}</td>
-                                        <td class="px-4 py-4 text-center text-xs font-mono text-warm-800">{{ $user->seller_orders_count }}</td>
+                                        <td class="px-4 py-4 text-center text-xs font-mono text-warm-800">{{ $user->buyer_orders_count }} / {{ $user->seller_orders_count }}</td>
                                         <td class="px-4 py-4 text-right text-xs text-warm-500">{{ $user->created_at->format('d M Y') }}</td>
                                         <td class="px-6 py-4 text-center">
-                                            <a href="{{ route('admin.users.show', $user) }}"
-                                               class="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-semibold rounded-lg transition-all duration-150 hover:-translate-y-0.5 inline-block">
-                                                Detail →
-                                            </a>
+                                            <div class="flex items-center justify-center gap-2">
+                                                <a href="{{ route('admin.users.show', $user) }}"
+                                                   class="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-semibold rounded-lg transition-all duration-150 inline-block">
+                                                    Detail →
+                                                </a>
+                                                @if ($user->id !== auth()->id())
+                                                    <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}"
+                                                          onsubmit="return confirm('{{ $user->isActive() ? 'Nonaktifkan akun ' . addslashes($user->name) . '?' : 'Aktifkan kembali akun ' . addslashes($user->name) . '?' }}')">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit"
+                                                                class="px-3 py-1.5 text-xs font-semibold rounded-lg border transition
+                                                                       {{ $user->isActive()
+                                                                          ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
+                                                                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200' }}">
+                                                            {{ $user->isActive() ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                        </button>
+                                                    </form>
+                                                @endif
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach

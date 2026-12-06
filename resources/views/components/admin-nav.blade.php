@@ -1,10 +1,11 @@
 @php
     $navItems = [
-        ['route' => 'admin.dashboard',      'label' => '🏠 Dashboard',    'active' => request()->routeIs('admin.dashboard')],
-        ['route' => 'admin.users.index',    'label' => '👥 Pengguna',     'active' => request()->routeIs('admin.users.*')],
-        ['route' => 'admin.books.index',    'label' => '📚 Listing Buku', 'active' => request()->routeIs('admin.books.*')],
-        ['route' => 'admin.orders.index',   'label' => '📦 Order',        'active' => request()->routeIs('admin.orders.*')],
-        ['route' => 'admin.payments.index', 'label' => '💳 Pembayaran',   'active' => request()->routeIs('admin.payments.*')],
+        ['route' => 'admin.dashboard',        'label' => '🏠 Dashboard',    'active' => request()->routeIs('admin.dashboard')],
+        ['route' => 'admin.users.index',      'label' => '👥 Pengguna',     'active' => request()->routeIs('admin.users.*')],
+        ['route' => 'admin.books.index',      'label' => '📚 Listing Buku', 'active' => request()->routeIs('admin.books.*')],
+        ['route' => 'admin.orders.index',     'label' => '📦 Order',        'active' => request()->routeIs('admin.orders.*')],
+        ['route' => 'admin.deliveries.index', 'label' => '🚚 Pengiriman',   'active' => request()->routeIs('admin.deliveries.*')],
+        ['route' => 'admin.payments.index',   'label' => '💳 Pembayaran',   'active' => request()->routeIs('admin.payments.*')],
     ];
 @endphp
 

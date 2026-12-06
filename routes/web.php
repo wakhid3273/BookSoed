@@ -24,17 +24,23 @@ Route::get('/dashboard', function () {
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
 
-    // User monitoring
+    // User monitoring & status control
     Route::get('/users', [AdminController::class, 'users'])->name('users.index');
     Route::get('/users/{user}', [AdminController::class, 'showUser'])->name('users.show');
+    Route::patch('/users/{user}/toggle-active', [AdminController::class, 'toggleUserActive'])->name('users.toggle-active');
 
-    // Book/Listing monitoring
+    // Book/Listing monitoring & takedown
     Route::get('/books', [AdminController::class, 'books'])->name('books.index');
     Route::get('/books/{book}', [AdminController::class, 'showBook'])->name('books.show');
+    Route::patch('/books/{book}/takedown', [AdminController::class, 'takedownBook'])->name('books.takedown');
 
     // Order monitoring
     Route::get('/orders', [AdminController::class, 'orders'])->name('orders.index');
     Route::get('/orders/{order}', [AdminController::class, 'showOrder'])->name('orders.show');
+
+    // Delivery monitoring
+    Route::get('/deliveries', [AdminController::class, 'deliveries'])->name('deliveries.index');
+    Route::get('/deliveries/{delivery}', [AdminController::class, 'showDelivery'])->name('deliveries.show');
 
     // Payment monitoring
     Route::get('/payments', [AdminController::class, 'payments'])->name('payments.index');

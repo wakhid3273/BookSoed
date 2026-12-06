@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Contracts\CheckshotClient;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Services\MockCheckshotClient;
+use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,8 +21,8 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
-    public function boot(): void
+    public function boot(Router $router): void
     {
-        //
+        $router->pushMiddlewareToGroup('web', EnsureUserIsActive::class);
     }
 }

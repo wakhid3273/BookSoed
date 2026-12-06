@@ -96,7 +96,7 @@
 
                 {{-- Payments + Transaction Value --}}
                 <div>
-                    <h2 class="text-xs font-bold text-warm-500 uppercase tracking-widest mb-3">💳 Pembayaran & Nilai Transaksi</h2>
+                    <h2 class="text-xs font-bold text-warm-500 uppercase tracking-widest mb-3">💳 Pembayaran & Pengiriman</h2>
                     <div class="bg-white border border-warm-200 rounded-2xl p-6 shadow-xs space-y-4">
                         <div class="grid grid-cols-3 gap-4 text-center">
                             <div>
@@ -124,6 +124,12 @@
                             <div class="flex justify-between items-center pt-2 border-t border-warm-100">
                                 <span class="text-xs text-warm-500 font-medium">Total Pembayaran Tercatat</span>
                                 <span class="font-semibold text-warm-800 text-sm">{{ number_format($totalPayments) }} transaksi</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-warm-500 font-medium">Pengiriman (Aktif / Selesai)</span>
+                                <a href="{{ route('admin.deliveries.index') }}" class="font-semibold text-brand-700 hover:underline text-sm">
+                                    {{ number_format($activeDeliveries) }} aktif · {{ number_format($completedDeliveries) }} selesai →
+                                </a>
                             </div>
                         </div>
                     </div>

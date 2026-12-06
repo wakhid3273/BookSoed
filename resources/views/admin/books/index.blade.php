@@ -11,6 +11,18 @@
                 </div>
             </div>
 
+            @if (session('success'))
+                <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-medium">
+                    ✓ {{ session('success') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm font-medium">
+                    ✕ {{ session('error') }}
+                </div>
+            @endif
+
             {{-- Search + Filter --}}
             <form method="GET" action="{{ route('admin.books.index') }}" class="flex flex-wrap gap-2">
                 <div class="relative flex-1 min-w-[200px] max-w-sm">
@@ -27,7 +39,8 @@
                     <option value="">Semua Status</option>
                     <option value="AVAILABLE" {{ request('status') === 'AVAILABLE' ? 'selected' : '' }}>Tersedia</option>
                     <option value="RESERVED"  {{ request('status') === 'RESERVED'  ? 'selected' : '' }}>Dipesan</option>
-                    <option value="SOLD"       {{ request('status') === 'SOLD'      ? 'selected' : '' }}>Terjual</option>
+                    <option value="SOLD"      {{ request('status') === 'SOLD'      ? 'selected' : '' }}>Terjual</option>
+                    <option value="TAKEN_DOWN" {{ request('status') === 'TAKEN_DOWN' ? 'selected' : '' }}>Di-takedown</option>
                 </select>
                 <button type="submit" class="btn-sm-primary px-4 py-2">Cari</button>
                 @if(request('search') || request('status'))
@@ -81,12 +94,15 @@
                                         <td class="px-4 py-3.5 text-center">
                                             @php
                                                 $statusClass = match($book->status) {
-                                                    'AVAILABLE' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                                                    'RESERVED'  => 'bg-amber-50 text-amber-700 border-amber-200',
-                                                    'SOLD'      => 'bg-warm-100 text-warm-700 border-warm-200',
-                                                    default     => 'bg-warm-100 text-warm-700 border-warm-200',
+                                                    'AVAILABLE'  => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                                    'RESERVED'   => 'bg-amber-50 text-amber-700 border-amber-200',
+                                                    'SOLD'       => 'bg-warm-100 text-warm-700 border-warm-200',
+                                                    'TAKEN_DOWN' => 'bg-rose-50 text-rose-700 border-rose-200',
+                                                    default      => 'bg-warm-100 text-warm-700 border-warm-200',
                                                 };
-                                                $statusLabel = \App\Models\Book::statuses()[$book->status] ?? $book->status;
+                                                $statusLabel = $book->status === 'TAKEN_DOWN'
+                                                    ? 'Di-takedown'
+                                                    : (\App\Models\Book::statuses()[$book->status] ?? $book->status);
                                             @endphp
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $statusClass }}">
                                                 {{ $statusLabel }}
@@ -94,10 +110,23 @@
                                         </td>
                                         <td class="px-4 py-3.5 text-right text-xs text-warm-500">{{ $book->created_at->format('d M Y') }}</td>
                                         <td class="px-5 py-3.5 text-center">
-                                            <a href="{{ route('admin.books.show', $book) }}"
-                                               class="px-2.5 py-1 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-semibold rounded-lg transition-all hover:-translate-y-0.5 inline-block">
-                                                Detail →
-                                            </a>
+                                            <div class="flex items-center justify-center gap-2">
+                                                <a href="{{ route('admin.books.show', $book) }}"
+                                                   class="px-2.5 py-1 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-semibold rounded-lg transition-all inline-block">
+                                                    Detail →
+                                                </a>
+                                                @if ($book->status === \App\Models\Book::STATUS_AVAILABLE)
+                                                    <form method="POST" action="{{ route('admin.books.takedown', $book) }}"
+                                                          onsubmit="return confirm('Yakin ingin men-takedown listing {{ addslashes($book->title) }} dari marketplace?')">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit"
+                                                                class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-lg transition">
+                                                            Takedown
+                                                        </button>
+                                                    </form>
+                                                @endif
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach
