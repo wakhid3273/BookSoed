@@ -11,14 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('deliveries')) {
+        if (! Schema::hasTable('deliveries')) {
             Schema::create('deliveries', function (Blueprint $table) {
-                $table->id('delivery_id');
+                $table->id();
                 $table->foreignId('order_id')
                     ->unique()
                     ->constrained('orders')
                     ->cascadeOnDelete();
-                $table->enum('delivery_method', ['cod', 'jeksoed']);
+                $table->enum('delivery_method', ['cod', 'checkshot']);
                 $table->enum('delivery_status', [
                     'pending',
                     'processing',
@@ -30,7 +30,7 @@ return new class extends Migration
                 ])->default('pending');
                 $table->string('pickup_location');
                 $table->string('destination');
-                $table->string('jeksoed_order_id')->nullable();
+                $table->string('checkshot_order_id')->nullable();
                 $table->string('driver_name')->nullable();
                 $table->string('driver_phone')->nullable();
                 $table->timestamp('created_at')->useCurrent();

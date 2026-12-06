@@ -13,9 +13,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('reviews')) {
+        if (! Schema::hasTable('reviews')) {
             Schema::create('reviews', function (Blueprint $table) {
-                $table->id('review_id');
+                $table->id();
                 $table->foreignId('order_id')->unique()->constrained('orders')->cascadeOnDelete();
                 $table->foreignId('buyer_id')->constrained('users', 'id')->cascadeOnDelete();
                 $table->foreignId('seller_id')->constrained('users', 'id')->cascadeOnDelete();

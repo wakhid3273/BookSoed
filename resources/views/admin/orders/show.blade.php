@@ -68,6 +68,22 @@
                         </div>
                     </div>
                 @endif
+
+                @if ($order->delivery)
+                    <div class="bg-warm-50 rounded-xl p-3.5 border border-warm-100 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <span class="text-warm-400 text-[11px] uppercase tracking-wider font-semibold block mb-1">Informasi Pengiriman</span>
+                            <p class="font-semibold text-warm-800">
+                                {{ $order->delivery->methodLabel() }} ·
+                                Status: {{ \App\Models\Delivery::statuses()[$order->delivery->delivery_status] ?? $order->delivery->delivery_status }}
+                            </p>
+                        </div>
+                        <a href="{{ route('admin.deliveries.show', $order->delivery) }}"
+                           class="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-semibold rounded-lg transition shrink-0">
+                            Lihat Pengiriman →
+                        </a>
+                    </div>
+                @endif
             </div>
 
             <!-- Items List -->

@@ -13,7 +13,7 @@
         <!-- Email Address -->
         <div>
             <label for="email" class="block text-xs font-semibold text-warm-800 mb-1">Alamat Email</label>
-            <input id="email" type="email" name="email" :value="old('email')" required autofocus autocomplete="username"
+            <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username"
                    class="w-full bg-warm-50 border border-warm-200 rounded-xl px-3.5 py-2.5 text-sm text-warm-900 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition"
                    placeholder="mahasiswa@unsoed.ac.id" />
             <x-input-error :messages="$errors->get('email')" class="mt-1" />

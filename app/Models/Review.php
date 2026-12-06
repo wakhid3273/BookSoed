@@ -7,13 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Review model — dikelola tim CRM.
- * Buyer hanya dapat memberikan review setelah order_status = 'completed'.
+ * Buyer hanya dapat memberikan review setelah status = Order::STATUS_COMPLETED.
  * Constraint: order_id adalah unique (satu order hanya bisa diulas sekali).
  */
 class Review extends Model
 {
-    protected $primaryKey = 'review_id';
-
     public $timestamps = false;
 
     protected $fillable = [
@@ -36,7 +34,7 @@ class Review extends Model
     /** @return BelongsTo<Order, $this> */
     public function order(): BelongsTo
     {
-        return $this->belongsTo(Order::class, 'order_id', 'order_id');
+        return $this->belongsTo(Order::class);
     }
 
     /** @return BelongsTo<User, $this> */

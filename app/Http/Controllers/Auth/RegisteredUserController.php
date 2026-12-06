@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Closure;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -30,17 +32,38 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $allowedDomains = array_map(
+            static fn (string $domain): string => strtolower($domain),
+            config('booksoed.allowed_email_domains', ['unsoed.ac.id', 'mhs.unsoed.ac.id'])
+        );
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'nim_nip' => ['required', 'string', 'max:50'],
+            'email' => [
+                'required',
+                'string',
+                'lowercase',
+                'email',
+                'max:255',
+                'unique:'.User::class,
+                function (string $attribute, mixed $value, Closure $fail) use ($allowedDomains): void {
+                    $domain = Str::after(strtolower((string) $value), '@');
+
+                    if (! in_array($domain, $allowedDomains, true)) {
+                        $fail('Email harus menggunakan domain kampus Unsoed (@unsoed.ac.id atau @mhs.unsoed.ac.id).');
+                    }
+                },
+            ],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
         $user = User::create([
             'name' => $request->name,
+            'nim_nip' => $request->nim_nip,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'role' => 'user',
+            'role' => User::ROLE_STUDENT,
         ]);
 
         event(new Registered($user));

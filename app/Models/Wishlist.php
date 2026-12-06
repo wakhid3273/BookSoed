@@ -27,6 +27,6 @@ class Wishlist extends Model
     /** @return BelongsTo<Book, $this> */
     public function book(): BelongsTo
     {
-        return $this->belongsTo(Book::class, 'book_id', 'book_id');
+        return $this->belongsTo(Book::class);
     }
 }

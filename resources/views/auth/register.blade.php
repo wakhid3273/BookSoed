@@ -10,7 +10,7 @@
         <!-- Name -->
         <div>
             <label for="name" class="block text-xs font-semibold text-warm-800 mb-1">Nama Lengkap</label>
-            <input id="name" type="text" name="name" :value="old('name')" required autofocus autocomplete="name"
+            <input id="name" type="text" name="name" value="{{ old('name') }}" required autofocus autocomplete="name"
                    class="w-full bg-warm-50 border border-warm-200 rounded-xl px-3.5 py-2.5 text-sm text-warm-900 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition"
                    placeholder="Nama Anda" />
             <x-input-error :messages="$errors->get('name')" class="mt-1" />
@@ -19,7 +19,7 @@
         <!-- NIM / NIP -->
         <div>
             <label for="nim_nip" class="block text-xs font-semibold text-warm-800 mb-1">NIM / NIP</label>
-            <input id="nim_nip" type="text" name="nim_nip" :value="old('nim_nip')" required
+            <input id="nim_nip" type="text" name="nim_nip" value="{{ old('nim_nip') }}" required
                    class="w-full bg-warm-50 border border-warm-200 rounded-xl px-3.5 py-2.5 text-sm text-warm-900 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition"
                    placeholder="H1A021001" />
             <x-input-error :messages="$errors->get('nim_nip')" class="mt-1" />
@@ -27,10 +27,10 @@
 
         <!-- Email Address -->
         <div>
-            <label for="email" class="block text-xs font-semibold text-warm-800 mb-1">Alamat Email Kampus/Pribadi</label>
-            <input id="email" type="email" name="email" :value="old('email')" required autocomplete="username"
+            <label for="email" class="block text-xs font-semibold text-warm-800 mb-1">Alamat Email Kampus Unsoed (@unsoed.ac.id / @mhs.unsoed.ac.id)</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="username"
                    class="w-full bg-warm-50 border border-warm-200 rounded-xl px-3.5 py-2.5 text-sm text-warm-900 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition"
-                   placeholder="mahasiswa@unsoed.ac.id" />
+                   placeholder="mahasiswa@mhs.unsoed.ac.id" />
             <x-input-error :messages="$errors->get('email')" class="mt-1" />
         </div>
 

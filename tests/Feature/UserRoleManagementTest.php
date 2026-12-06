@@ -14,6 +14,7 @@ class UserRoleManagementTest extends TestCase
     {
         $response = $this->post('/register', [
             'name' => 'Mahasiswa Test',
+            'nim_nip' => 'H1A021001',
             'email' => 'mahasiswa@unsoed.ac.id',
             'password' => 'password123',
             'password_confirmation' => 'password123',
@@ -24,14 +25,15 @@ class UserRoleManagementTest extends TestCase
 
         $user = User::where('email', 'mahasiswa@unsoed.ac.id')->first();
         $this->assertNotNull($user);
-        $this->assertEquals('user', $user->role);
+        $this->assertEquals('student', $user->role);
+        $this->assertEquals('H1A021001', $user->nim_nip);
         $this->assertNotEquals('password123', $user->password);
     }
 
     public function test_regular_user_cannot_access_admin_area(): void
     {
         $user = User::factory()->create([
-            'role' => 'user',
+            'role' => 'student',
         ]);
 
         $response = $this->actingAs($user)->get('/admin');
@@ -52,7 +54,7 @@ class UserRoleManagementTest extends TestCase
     public function test_user_cannot_update_their_own_role_via_profile_update(): void
     {
         $user = User::factory()->create([
-            'role' => 'user',
+            'role' => 'student',
         ]);
 
         $response = $this->actingAs($user)->patch('/profile', [
@@ -62,7 +64,7 @@ class UserRoleManagementTest extends TestCase
         ]);
 
         $response->assertSessionHasNoErrors();
-        $this->assertEquals('user', $user->fresh()->role);
+        $this->assertEquals('student', $user->fresh()->role);
     }
 
     public function test_user_relationships_to_book_and_order_remain_intact(): void

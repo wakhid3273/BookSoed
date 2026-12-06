@@ -8,6 +8,18 @@
                 <x-back-button :href="route('admin.books.index')" label="Kembali ke Listing" />
             </div>
 
+            @if (session('success'))
+                <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-medium">
+                    ✓ {{ session('success') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm font-medium">
+                    ✕ {{ session('error') }}
+                </div>
+            @endif
+
             <!-- Book Header Card -->
             <div class="bg-white rounded-2xl border border-warm-200 shadow-xs overflow-hidden">
                 <div class="p-6 flex flex-col sm:flex-row gap-5">
@@ -26,14 +38,18 @@
                             <h1 class="font-serif text-2xl font-bold text-warm-900">{{ $book->title }}</h1>
                             @php
                                 $statusClass = match($book->status) {
-                                    'AVAILABLE' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                                    'RESERVED'  => 'bg-amber-50 text-amber-700 border-amber-200',
-                                    'SOLD'      => 'bg-warm-100 text-warm-700 border-warm-200',
-                                    default     => 'bg-warm-100 text-warm-700 border-warm-200',
+                                    'AVAILABLE'  => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                    'RESERVED'   => 'bg-amber-50 text-amber-700 border-amber-200',
+                                    'SOLD'       => 'bg-warm-100 text-warm-700 border-warm-200',
+                                    'TAKEN_DOWN' => 'bg-rose-50 text-rose-700 border-rose-200',
+                                    default      => 'bg-warm-100 text-warm-700 border-warm-200',
                                 };
+                                $statusLabel = $book->status === 'TAKEN_DOWN'
+                                    ? 'Di-takedown'
+                                    : (\App\Models\Book::statuses()[$book->status] ?? $book->status);
                             @endphp
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $statusClass }}">
-                                {{ \App\Models\Book::statuses()[$book->status] ?? $book->status }}
+                                {{ $statusLabel }}
                             </span>
                         </div>
                         <p class="text-sm text-warm-600">oleh <span class="font-semibold text-warm-800">{{ $book->author }}</span></p>
@@ -72,6 +88,20 @@
                         <span class="font-semibold text-warm-900">{{ $book->created_at->format('d M Y, H:i') }}</span>
                     </div>
                 </div>
+
+                @if ($book->status === \App\Models\Book::STATUS_AVAILABLE)
+                    <div class="px-6 py-4 border-t border-warm-100 flex justify-end bg-white">
+                        <form method="POST" action="{{ route('admin.books.takedown', $book) }}"
+                              onsubmit="return confirm('Yakin ingin men-takedown listing ini dari marketplace?')">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit"
+                                    class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-xl transition">
+                                🚫 Takedown Listing Ini
+                            </button>
+                        </form>
+                    </div>
+                @endif
             </div>
 
         </div>
