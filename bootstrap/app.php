@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsureProfileLocation;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\EnsureUserIsJekSoedOrAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,11 +18,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             EnsureUserIsActive::class,
+            EnsureProfileLocation::class,
         ]);
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
             'active' => EnsureUserIsActive::class,
+            'jeksoed' => EnsureUserIsJekSoedOrAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

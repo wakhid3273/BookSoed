@@ -33,7 +33,10 @@
                 <div class="grid grid-cols-2 gap-4 text-xs pt-1">
                     <div>
                         <span class="text-warm-500 block mb-0.5">Penjual (Seller)</span>
-                        <span class="font-semibold text-warm-900 text-sm">👤 {{ $order->seller->name }}</span>
+                        <span class="font-semibold text-warm-900 text-sm block">👤 {{ $order->seller->name }}</span>
+                        @if ($order->seller->location)
+                            <span class="text-[11px] text-warm-600">📍 {{ \App\Models\Delivery::locationLabel($order->seller->location) }}</span>
+                        @endif
                     </div>
                     <div>
                         <span class="text-warm-500 block mb-0.5">Pembeli (Buyer)</span>

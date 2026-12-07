@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -22,7 +23,9 @@ class RegisteredUserController extends Controller
      */
     public function create(): View
     {
-        return view('auth.register');
+        return view('auth.register', [
+            'faculties' => config('checkshot.faculties', []),
+        ]);
     }
 
     /**
@@ -37,9 +40,12 @@ class RegisteredUserController extends Controller
             config('booksoed.allowed_email_domains', ['unsoed.ac.id', 'mhs.unsoed.ac.id'])
         );
 
+        $facultyCodes = array_keys(config('checkshot.faculties', []));
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'nim_nip' => ['required', 'string', 'max:50'],
+            'location' => ['required', 'string', Rule::in($facultyCodes)],
             'email' => [
                 'required',
                 'string',
@@ -61,6 +67,7 @@ class RegisteredUserController extends Controller
         $user = User::create([
             'name' => $request->name,
             'nim_nip' => $request->nim_nip,
+            'location' => $request->location,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'role' => User::ROLE_STUDENT,

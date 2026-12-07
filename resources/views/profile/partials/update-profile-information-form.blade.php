@@ -47,6 +47,21 @@
             @endif
         </div>
 
+        <div>
+            <x-input-label for="location" value="Lokasi / Fakultas" />
+            <select id="location" name="location"
+                    {{ $user->isStudent() ? 'required' : '' }}
+                    class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                <option value="">-- Pilih Fakultas / Lokasi Kampus --</option>
+                @foreach (config('checkshot.faculties', []) as $code => $label)
+                    <option value="{{ $code }}" {{ old('location', $user->location) === $code ? 'selected' : '' }}>
+                        {{ $label }}
+                    </option>
+                @endforeach
+            </select>
+            <x-input-error class="mt-2" :messages="$errors->get('location')" />
+        </div>
+
         <div class="flex items-center gap-4">
             <x-primary-button>{{ __('Save') }}</x-primary-button>
 

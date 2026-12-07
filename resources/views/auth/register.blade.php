@@ -25,6 +25,21 @@
             <x-input-error :messages="$errors->get('nim_nip')" class="mt-1" />
         </div>
 
+        <!-- Lokasi / Fakultas -->
+        <div>
+            <label for="location" class="block text-xs font-semibold text-warm-800 mb-1">Lokasi / Fakultas</label>
+            <select id="location" name="location" required
+                    class="w-full bg-warm-50 border border-warm-200 rounded-xl px-3.5 py-2.5 text-sm text-warm-900 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition">
+                <option value="">-- Pilih Fakultas / Lokasi Kampus --</option>
+                @foreach ($faculties as $code => $label)
+                    <option value="{{ $code }}" {{ old('location') === $code ? 'selected' : '' }}>
+                        {{ $label }}
+                    </option>
+                @endforeach
+            </select>
+            <x-input-error :messages="$errors->get('location')" class="mt-1" />
+        </div>
+
         <!-- Email Address -->
         <div>
             <label for="email" class="block text-xs font-semibold text-warm-800 mb-1">Alamat Email Kampus Unsoed (@unsoed.ac.id / @mhs.unsoed.ac.id)</label>

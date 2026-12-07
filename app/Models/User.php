@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role', 'nim_nip', 'is_verified', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'role', 'nim_nip', 'location', 'is_verified', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -22,6 +22,8 @@ class User extends Authenticatable
 
     public const ROLE_STUDENT = 'student';
 
+    public const ROLE_JEKSOED = 'jeksoed';
+
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
@@ -30,6 +32,16 @@ class User extends Authenticatable
     public function isStudent(): bool
     {
         return $this->role === self::ROLE_STUDENT;
+    }
+
+    public function isJekSoed(): bool
+    {
+        return $this->role === self::ROLE_JEKSOED;
+    }
+
+    public function locationLabel(): ?string
+    {
+        return $this->location ? Delivery::locationLabel($this->location) : null;
     }
 
     public function isActive(): bool

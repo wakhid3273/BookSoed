@@ -83,6 +83,11 @@
                                     <span class="font-semibold text-warm-900 block">
                                         👤 {{ $book->seller->name }}
                                     </span>
+                                    @if ($book->seller->location)
+                                        <span class="text-xs text-warm-600 block mt-0.5">
+                                            📍 {{ \App\Models\Delivery::locationLabel($book->seller->location) }}
+                                        </span>
+                                    @endif
                                     <span class="text-xs text-warm-600 mt-0.5 block">
                                         @if ($sellerRatingCount > 0 && $sellerRatingAvg !== null)
                                             <span class="text-amber-600 font-semibold">★ {{ number_format($sellerRatingAvg, 1) }} / 5</span>
