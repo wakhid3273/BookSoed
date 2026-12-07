@@ -114,6 +114,13 @@
             </div>
 
             {{-- SCM Delivery --}}
+            @php
+                $canArrangeDelivery = auth()->id() === $order->buyer_id
+                    && in_array($order->status, [\App\Models\Order::STATUS_PENDING, \App\Models\Order::STATUS_PROCESSING], true)
+                    && $order->payment
+                    && ! $order->payment->isFailed()
+                    && ($order->payment->isPaid() || $order->payment->payment_method === \App\Models\Payment::METHOD_COD);
+            @endphp
             <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
@@ -123,21 +130,21 @@
                                 Metode: <span class="font-semibold">{{ $order->delivery->methodLabel() }}</span>
                             </p>
                         @else
-                            <p class="text-xs text-warm-500 mt-1">Pilih COD atau gunakan layanan antar {{ config('checkshot.service_name') }}.</p>
+                            <p class="text-xs text-warm-500 mt-1">Gunakan layanan antar {{ config('checkshot.service_name') }}.</p>
                         @endif
                     </div>
 
                     @if ($order->delivery)
                         <a href="{{ route('deliveries.show', $order) }}" class="btn-sm-primary text-xs px-5 py-2.5">
-                            📦 Lacak Pengiriman
+                            📦 Lacak Pengiriman {{ config('checkshot.service_name') }}
                         </a>
-                    @elseif (auth()->id() === $order->buyer_id && $order->status === \App\Models\Order::STATUS_PROCESSING)
+                    @elseif ($canArrangeDelivery)
                         <a href="{{ route('deliveries.create', $order) }}" class="btn-sm-primary text-xs px-5 py-2.5">
                             🚚 Atur Pengiriman {{ config('checkshot.service_name') }}
                         </a>
-                    @elseif ($order->status === \App\Models\Order::STATUS_PENDING)
+                    @elseif (auth()->id() === $order->buyer_id && in_array($order->status, [\App\Models\Order::STATUS_PENDING, \App\Models\Order::STATUS_PROCESSING], true))
                         <p class="text-xs text-warm-500 italic">
-                            Pengiriman dapat diatur setelah penjual memproses pesanan.
+                            Lakukan pembayaran terlebih dahulu untuk mengatur pengiriman.
                         </p>
                     @endif
                 </div>

@@ -139,31 +139,20 @@
                                 📦 Lacak Pengiriman {{ config('checkshot.service_name') }}
                             </a>
                         </div>
-                    @elseif ($payment->order->status === \App\Models\Order::STATUS_PROCESSING)
+                    @elseif (
+                        in_array($payment->order->status, [\App\Models\Order::STATUS_PENDING, \App\Models\Order::STATUS_PROCESSING], true)
+                        && ($payment->isPaid() || $payment->payment_method === \App\Models\Payment::METHOD_COD)
+                    )
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                             <p class="text-xs text-warm-600">
-                                Pesanan sedang diproses. Anda sudah dapat mengatur pengiriman buku sekarang.
+                                Anda sudah dapat mengatur pengiriman buku sekarang melalui {{ config('checkshot.service_name') }}.
                             </p>
                             <a href="{{ route('deliveries.create', $payment->order) }}" class="btn-sm-primary text-xs px-5 py-2.5 shrink-0">
                                 🚚 Atur Pengiriman {{ config('checkshot.service_name') }}
                             </a>
                         </div>
                     @elseif (
-                        $payment->order->status === \App\Models\Order::STATUS_PENDING
-                        && $payment->payment_method === \App\Models\Payment::METHOD_COD
-                        && $payment->isPending()
-                    )
-                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                            <p class="text-xs text-warm-600">
-                                Pesanan menunggu diproses penjual. Setelah statusnya menjadi PROCESSING, Anda dapat mengatur pengiriman.
-                            </p>
-                            <a href="{{ route('orders.show', $payment->order) }}" class="px-4 py-2 bg-warm-100 hover:bg-warm-200 text-warm-800 text-xs font-semibold rounded-xl transition shrink-0">
-                                Lihat Detail Order
-                            </a>
-                        </div>
-                    @elseif (
-                        $payment->order->status === \App\Models\Order::STATUS_PENDING
-                        && $payment->payment_method === \App\Models\Payment::METHOD_E_WALLET
+                        $payment->payment_method === \App\Models\Payment::METHOD_E_WALLET
                         && $payment->isPending()
                     )
                         <p class="text-xs text-warm-600">
