@@ -489,4 +489,27 @@ class OrderManagementTest extends TestCase
         $response->assertSee(route('deliveries.show', $order));
         $response->assertSee('Lacak Pengiriman');
     }
+
+    // 27. Akses deliveries.create untuk order PENDING diarahkan ke orders.show dengan error 'order'
+    public function test_accessing_delivery_setup_for_pending_order_redirects_with_error(): void
+    {
+        $buyer = $this->makeUser();
+        $seller = $this->makeUser();
+        $book = $this->makeBook($seller);
+
+        $this->placeOrder($buyer, [$book->id]);
+        $order = Order::first();
+
+        $response = $this->actingAs($buyer)->get(route('deliveries.create', $order));
+
+        $response->assertRedirect(route('orders.show', $order));
+        $response->assertSessionHasErrors('order');
+
+        $followResponse = $this->actingAs($buyer)
+            ->followingRedirects()
+            ->get(route('deliveries.create', $order));
+
+        $followResponse->assertOk();
+        $followResponse->assertSee('hanya dapat diatur untuk order berstatus PROCESSING');
+    }
 }

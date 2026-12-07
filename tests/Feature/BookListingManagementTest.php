@@ -377,7 +377,7 @@ class BookListingManagementTest extends TestCase
             ->assertSee('(2 ulasan)');
     }
 
-    // 20. Tombol wishlist tampil untuk user login non-pemilik
+    // 20. Tombol wishlist tampil untuk user login non-pemilik dan toggle bekerja
     public function test_wishlist_toggle_button_shown_for_authenticated_non_owner(): void
     {
         $seller = $this->makeSeller();
@@ -386,7 +386,9 @@ class BookListingManagementTest extends TestCase
 
         $this->get(route('books.show', $book))
             ->assertOk()
-            ->assertDontSee(route('crm.wishlist.toggle', $book));
+            ->assertDontSee(route('crm.wishlist.toggle', $book))
+            ->assertSee(route('login'))
+            ->assertSee('♡ Simpan ke Wishlist');
 
         $this->actingAs($seller)->get(route('books.show', $book))
             ->assertOk()
@@ -395,15 +397,28 @@ class BookListingManagementTest extends TestCase
         $this->actingAs($buyer)->get(route('books.show', $book))
             ->assertOk()
             ->assertSee(route('crm.wishlist.toggle', $book))
-            ->assertSee('Tambah ke Wishlist');
+            ->assertSee('♡ Simpan ke Wishlist');
 
-        Wishlist::create([
+        $this->actingAs($buyer)->post(route('crm.wishlist.toggle', $book))
+            ->assertRedirect();
+        $this->assertDatabaseHas('wishlists', [
             'user_id' => $buyer->id,
             'book_id' => $book->id,
         ]);
 
         $this->actingAs($buyer)->get(route('books.show', $book))
             ->assertOk()
-            ->assertSee('Di Wishlist');
+            ->assertSee('♥ Hapus dari Wishlist');
+
+        $this->actingAs($buyer)->post(route('crm.wishlist.toggle', $book))
+            ->assertRedirect();
+        $this->assertDatabaseMissing('wishlists', [
+            'user_id' => $buyer->id,
+            'book_id' => $book->id,
+        ]);
+
+        $this->actingAs($buyer)->get(route('books.show', $book))
+            ->assertOk()
+            ->assertSee('♡ Simpan ke Wishlist');
     }
 }
