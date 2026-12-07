@@ -121,6 +121,58 @@
                 </div>
             @endif
 
+            {{-- Langkah Selanjutnya menuju Pengiriman --}}
+            @if (
+                auth()->id() === $payment->order->buyer_id
+                && $payment->order->status !== \App\Models\Order::STATUS_CANCELLED
+                && ! $payment->isFailed()
+            )
+                <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 space-y-4">
+                    <h3 class="font-bold text-warm-900 text-sm">Langkah Selanjutnya</h3>
+
+                    @if ($payment->order->delivery)
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <p class="text-xs text-warm-600">
+                                Pengiriman sudah diatur. Pantau status pengiriman pesanan Anda di sini.
+                            </p>
+                            <a href="{{ route('deliveries.show', $payment->order) }}" class="btn-sm-primary text-xs px-5 py-2.5 shrink-0">
+                                📦 Lacak Pengiriman {{ config('checkshot.service_name') }}
+                            </a>
+                        </div>
+                    @elseif ($payment->order->status === \App\Models\Order::STATUS_PROCESSING)
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <p class="text-xs text-warm-600">
+                                Pesanan sedang diproses. Anda sudah dapat mengatur pengiriman buku sekarang.
+                            </p>
+                            <a href="{{ route('deliveries.create', $payment->order) }}" class="btn-sm-primary text-xs px-5 py-2.5 shrink-0">
+                                🚚 Atur Pengiriman {{ config('checkshot.service_name') }}
+                            </a>
+                        </div>
+                    @elseif (
+                        $payment->order->status === \App\Models\Order::STATUS_PENDING
+                        && $payment->payment_method === \App\Models\Payment::METHOD_COD
+                        && $payment->isPending()
+                    )
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <p class="text-xs text-warm-600">
+                                Pesanan menunggu diproses penjual. Setelah statusnya menjadi PROCESSING, Anda dapat mengatur pengiriman.
+                            </p>
+                            <a href="{{ route('orders.show', $payment->order) }}" class="px-4 py-2 bg-warm-100 hover:bg-warm-200 text-warm-800 text-xs font-semibold rounded-xl transition shrink-0">
+                                Lihat Detail Order
+                            </a>
+                        </div>
+                    @elseif (
+                        $payment->order->status === \App\Models\Order::STATUS_PENDING
+                        && $payment->payment_method === \App\Models\Payment::METHOD_E_WALLET
+                        && $payment->isPending()
+                    )
+                        <p class="text-xs text-warm-600">
+                            Selesaikan pembayaran terlebih dahulu untuk melanjutkan ke pengiriman.
+                        </p>
+                    @endif
+                </div>
+            @endif
+
         </div>
     </div>
 </x-app-layout>

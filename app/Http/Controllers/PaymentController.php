@@ -7,13 +7,13 @@ use App\Models\Order;
 use App\Models\Payment;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PaymentController extends Controller
 {
     use AuthorizesRequests;
+
     /**
      * Show the payment creation form for an order.
      */
@@ -72,7 +72,7 @@ class PaymentController extends Controller
         $this->authorize('view', $payment);
 
         return view('payments.show', [
-            'payment' => $payment->load(['order.seller', 'order.items.book']),
+            'payment' => $payment->load(['order.seller', 'order.items.book', 'order.delivery']),
         ]);
     }
 
@@ -84,7 +84,7 @@ class PaymentController extends Controller
         $this->authorize('simulate', $payment);
 
         DB::transaction(function () use ($payment) {
-            $ref = 'BOOKSOED-' . now()->timestamp . '-' . strtoupper(substr(md5(uniqid()), 0, 6));
+            $ref = 'BOOKSOED-'.now()->timestamp.'-'.strtoupper(substr(md5(uniqid()), 0, 6));
 
             $payment->update([
                 'payment_status' => Payment::STATUS_PAID,
