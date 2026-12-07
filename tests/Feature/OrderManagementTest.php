@@ -554,15 +554,16 @@ class OrderManagementTest extends TestCase
 
         $this->actingAs($seller)->get(route('seller.orders.show', $order))
             ->assertOk()
-            ->assertSee('Proses pesanan terlebih dahulu sebelum menyerahkan buku ke driver.')
-            ->assertDontSee('Serahkan Buku ke Driver')
+            ->assertSee('Proses pesanan terlebih dahulu agar driver '.config('checkshot.service_name').' dapat mengambil buku.')
+            ->assertDontSee(route('deliveries.update-status', $order->delivery))
             ->assertSee(route('deliveries.show', $order));
 
         $order->markProcessing();
 
         $this->actingAs($seller)->get(route('seller.orders.show', $order))
             ->assertOk()
-            ->assertSee('Serahkan Buku ke Driver')
+            ->assertSee('Menunggu driver '.config('checkshot.service_name').' mengambil buku.')
+            ->assertDontSee(route('deliveries.update-status', $order->delivery))
             ->assertSee(route('deliveries.show', $order));
     }
 }

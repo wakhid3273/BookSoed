@@ -23,7 +23,12 @@ class DeliveryManagementTest extends TestCase
 
     private function makeAdmin(): User
     {
-        return User::factory()->create(['role' => User::ROLE_ADMIN]);
+        return User::factory()->create(['role' => User::ROLE_ADMIN, 'location' => null]);
+    }
+
+    private function makeJekSoed(): User
+    {
+        return User::factory()->create(['role' => User::ROLE_JEKSOED, 'location' => null]);
     }
 
     private function makeProcessingOrder(User $buyer, User $seller, string $status = Order::STATUS_PROCESSING, bool $withPaidPayment = true): array
@@ -249,88 +254,151 @@ class DeliveryManagementTest extends TestCase
         [$sameFacultyOrder] = $this->makeProcessingOrder($buyer, $seller);
         $this->actingAs($buyer)->post(route('deliveries.store', $sameFacultyOrder), [
             'delivery_method' => Delivery::METHOD_CHECKSHOT,
-            'pickup_location' => 'FEB',
             'destination' => 'FEB',
         ])->assertRedirect(route('deliveries.show', $sameFacultyOrder));
 
         $sameFacultyOrder->refresh();
-        $this->assertEquals(config('checkshot.base_fee'), (int) $sameFacultyOrder->delivery_fee);
+        $this->assertEquals(3000, (int) $sameFacultyOrder->delivery_fee);
+        $this->assertSame('FMIPA', $sameFacultyOrder->delivery->pickup_location);
         $this->assertSame('checkshot', $sameFacultyOrder->fulfillment_method);
         $this->assertNotNull($sameFacultyOrder->delivery->checkshot_order_id);
         $this->assertSame($sameFacultyOrder->id, $sameFacultyOrder->delivery->order->id);
 
-        [$interFacultyOrder] = $this->makeProcessingOrder($buyer, $seller);
-        $this->actingAs($buyer)->post(route('deliveries.store', $interFacultyOrder), [
+        // PUSAT -> KEDOKTERAN
+        [$kedokteranOrder] = $this->makeProcessingOrder($buyer, $seller);
+        $this->actingAs($buyer)->post(route('deliveries.store', $kedokteranOrder), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'destination' => 'FK',
+        ])->assertRedirect(route('deliveries.show', $kedokteranOrder));
+        $this->assertEquals(8000, (int) $kedokteranOrder->fresh()->delivery_fee);
+
+        // PUSAT -> PURBALINGGA
+        [$purbalinggaOrder] = $this->makeProcessingOrder($buyer, $seller);
+        $this->actingAs($buyer)->post(route('deliveries.store', $purbalinggaOrder), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'destination' => 'FT',
+        ])->assertRedirect(route('deliveries.show', $purbalinggaOrder));
+        $this->assertEquals(30000, (int) $purbalinggaOrder->fresh()->delivery_fee);
+
+        // KEDOKTERAN -> PURBALINGGA
+        $fkSeller = User::factory()->create(['role' => User::ROLE_STUDENT, 'location' => 'FK']);
+        [$fkToFtOrder] = $this->makeProcessingOrder($buyer, $fkSeller);
+        $this->actingAs($buyer)->post(route('deliveries.store', $fkToFtOrder), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'destination' => 'FT',
+        ])->assertRedirect(route('deliveries.show', $fkToFtOrder));
+        $this->assertEquals(35000, (int) $fkToFtOrder->fresh()->delivery_fee);
+    }
+
+    public function test_pickup_location_always_uses_seller_location_and_rejects_seller_without_location(): void
+    {
+        $buyer = $this->makeStudent();
+        $seller = User::factory()->create(['role' => User::ROLE_STUDENT, 'location' => 'FK']);
+        [$order] = $this->makeProcessingOrder($buyer, $seller);
+
+        // Request mengirim pickup_location berbeda ('FEB'), harus diabaikan dan memakai lokasi seller ('FK')
+        $this->actingAs($buyer)->post(route('deliveries.store', $order), [
             'delivery_method' => Delivery::METHOD_CHECKSHOT,
             'pickup_location' => 'FEB',
-            'destination' => 'FT',
-        ])->assertRedirect(route('deliveries.show', $interFacultyOrder));
+            'destination' => 'FEB',
+        ])->assertRedirect(route('deliveries.show', $order));
 
-        $interFacultyOrder->refresh();
-        $this->assertEquals(config('checkshot.inter_faculty_fee'), (int) $interFacultyOrder->delivery_fee);
+        $delivery = $order->delivery()->firstOrFail();
+        $this->assertSame('FK', $delivery->pickup_location);
+        $this->assertSame('FEB', $delivery->destination);
+
+        // Seller tanpa lokasi ditolak
+        $noLocSeller = User::factory()->create(['role' => User::ROLE_STUDENT, 'location' => null]);
+        [$noLocOrder] = $this->makeProcessingOrder($buyer, $noLocSeller);
+
+        $this->actingAs($buyer)->get(route('deliveries.create', $noLocOrder))
+            ->assertRedirect(route('orders.show', $noLocOrder))
+            ->assertSessionHasErrors('order');
+
+        $this->actingAs($buyer)->post(route('deliveries.store', $noLocOrder), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'destination' => 'FEB',
+        ])->assertRedirect(route('orders.show', $noLocOrder))
+            ->assertSessionHasErrors('order');
     }
 
     public function test_status_transitions_must_move_forward_without_skipping_steps(): void
     {
         $buyer = $this->makeStudent();
         $seller = $this->makeStudent();
+        $jeksoed = $this->makeJekSoed();
         [$order] = $this->makeProcessingOrder($buyer, $seller);
 
         $this->actingAs($buyer)->post(route('deliveries.store', $order), [
             'delivery_method' => Delivery::METHOD_CHECKSHOT,
-            'pickup_location' => 'FEB',
             'destination' => 'FT',
         ]);
 
         $delivery = $order->delivery()->firstOrFail();
 
         // Reject unreasonable jump: assigned -> completed
-        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
+        $this->actingAs($jeksoed)->patch(route('deliveries.update-status', $delivery), [
             'delivery_status' => Delivery::STATUS_COMPLETED,
         ])->assertSessionHasErrors('delivery_status');
         $this->assertSame(Delivery::STATUS_ASSIGNED, $delivery->fresh()->delivery_status);
 
-        // Step forward properly
-        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
+        // Step forward properly via JekSoed
+        $this->actingAs($jeksoed)->patch(route('deliveries.update-status', $delivery), [
             'delivery_status' => Delivery::STATUS_PICKED_UP,
         ])->assertSessionHasNoErrors();
         $this->assertSame(Delivery::STATUS_PICKED_UP, $delivery->fresh()->delivery_status);
 
         // Reject backwards transition: picked_up -> assigned
-        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
+        $this->actingAs($jeksoed)->patch(route('deliveries.update-status', $delivery), [
             'delivery_status' => Delivery::STATUS_ASSIGNED,
         ])->assertSessionHasErrors('delivery_status');
         $this->assertSame(Delivery::STATUS_PICKED_UP, $delivery->fresh()->delivery_status);
     }
 
-    public function test_buyer_cannot_update_intermediate_status_but_can_confirm_delivered_to_completed(): void
+    public function test_jeksoed_panel_advances_status_to_delivered_and_buyer_confirms_completed(): void
     {
         $buyer = $this->makeStudent();
         $seller = $this->makeStudent();
+        $jeksoed = $this->makeJekSoed();
         [$order, $book] = $this->makeProcessingOrder($buyer, $seller);
+
+        // Student cannot open /jeksoed
+        $this->actingAs($buyer)->get(route('jeksoed.index'))->assertForbidden();
+        $this->actingAs($seller)->get(route('jeksoed.index'))->assertForbidden();
 
         $this->actingAs($buyer)->post(route('deliveries.store', $order), [
             'delivery_method' => Delivery::METHOD_CHECKSHOT,
-            'pickup_location' => 'FEB',
             'destination' => 'FT',
         ]);
         $delivery = $order->delivery()->firstOrFail();
 
-        // Buyer cannot advance intermediate status
+        // Seller & buyer cannot update intermediate status
+        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
+            'delivery_status' => Delivery::STATUS_PICKED_UP,
+        ])->assertForbidden();
         $this->actingAs($buyer)->patch(route('deliveries.update-status', $delivery), [
             'delivery_status' => Delivery::STATUS_PICKED_UP,
         ])->assertForbidden();
 
-        // Seller advances to delivered
-        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
-            'delivery_status' => Delivery::STATUS_PICKED_UP,
-        ])->assertSessionHasNoErrors();
-        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
-            'delivery_status' => Delivery::STATUS_ON_DELIVERY,
-        ])->assertSessionHasNoErrors();
-        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
-            'delivery_status' => Delivery::STATUS_DELIVERED,
-        ])->assertSessionHasNoErrors();
+        // JekSoed can view panel and advance step-by-step until delivered
+        $this->actingAs($jeksoed)->get(route('jeksoed.index'))->assertOk();
+        $this->actingAs($jeksoed)->get(route('jeksoed.deliveries.show', $delivery))->assertOk();
+
+        $this->actingAs($jeksoed)->post(route('jeksoed.deliveries.advance', $delivery))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(Delivery::STATUS_PICKED_UP, $delivery->fresh()->delivery_status);
+
+        $this->actingAs($jeksoed)->post(route('jeksoed.deliveries.advance', $delivery))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(Delivery::STATUS_ON_DELIVERY, $delivery->fresh()->delivery_status);
+
+        $this->actingAs($jeksoed)->post(route('jeksoed.deliveries.advance', $delivery))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(Delivery::STATUS_DELIVERED, $delivery->fresh()->delivery_status);
+
+        // JekSoed stops at delivered (advance again is rejected)
+        $this->actingAs($jeksoed)->post(route('jeksoed.deliveries.advance', $delivery))
+            ->assertSessionHasErrors('delivery_status');
 
         // Buyer confirms order received (delivered -> completed)
         $this->actingAs($buyer)->patch(route('deliveries.update-status', $delivery), [
@@ -360,6 +428,7 @@ class DeliveryManagementTest extends TestCase
         ]);
 
         $this->actingAs($admin)->get(route('deliveries.show', $order))->assertOk();
+        $this->actingAs($admin)->get(route('jeksoed.index'))->assertOk();
         $this->actingAs($admin)->patch(route('deliveries.update-status', $delivery), [
             'delivery_status' => Delivery::STATUS_PICKED_UP,
         ])->assertSessionHasNoErrors();
@@ -367,10 +436,11 @@ class DeliveryManagementTest extends TestCase
         $this->assertSame(Delivery::STATUS_PICKED_UP, $delivery->fresh()->delivery_status);
     }
 
-    public function test_seller_cannot_advance_delivery_status_while_order_is_pending_but_can_when_processing(): void
+    public function test_jeksoed_cannot_advance_delivery_past_assigned_while_order_is_pending_but_can_when_processing(): void
     {
         $buyer = $this->makeStudent();
         $seller = $this->makeStudent();
+        $jeksoed = $this->makeJekSoed();
         [$order] = $this->makeProcessingOrder($buyer, $seller, Order::STATUS_PENDING, false);
         Payment::create([
             'order_id' => $order->id,
@@ -381,22 +451,19 @@ class DeliveryManagementTest extends TestCase
 
         $this->actingAs($buyer)->post(route('deliveries.store', $order), [
             'delivery_method' => Delivery::METHOD_CHECKSHOT,
-            'pickup_location' => 'FEB',
             'destination' => 'FT',
         ])->assertRedirect(route('deliveries.show', $order));
 
         $delivery = $order->delivery()->firstOrFail();
 
-        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
-            'delivery_status' => Delivery::STATUS_PICKED_UP,
-        ])->assertSessionHasErrors('order');
+        $this->actingAs($jeksoed)->post(route('jeksoed.deliveries.advance', $delivery))
+            ->assertSessionHasErrors('order');
         $this->assertSame(Delivery::STATUS_ASSIGNED, $delivery->fresh()->delivery_status);
 
         $order->markProcessing();
 
-        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
-            'delivery_status' => Delivery::STATUS_PICKED_UP,
-        ])->assertSessionHasNoErrors();
+        $this->actingAs($jeksoed)->post(route('jeksoed.deliveries.advance', $delivery))
+            ->assertSessionHasNoErrors();
         $this->assertSame(Delivery::STATUS_PICKED_UP, $delivery->fresh()->delivery_status);
     }
 }

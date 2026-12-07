@@ -22,6 +22,7 @@ class RegistrationTest extends TestCase
         $response = $this->post('/register', [
             'name' => 'Test User',
             'nim_nip' => 'H1D022001',
+            'location' => 'FMIPA',
             'email' => 'test@mhs.unsoed.ac.id',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -33,6 +34,7 @@ class RegistrationTest extends TestCase
         $user = User::where('email', 'test@mhs.unsoed.ac.id')->firstOrFail();
         $this->assertSame('student', $user->role);
         $this->assertSame('H1D022001', $user->nim_nip);
+        $this->assertSame('FMIPA', $user->location);
     }
 
     public function test_new_users_can_register_with_unsoed_email(): void
@@ -40,6 +42,7 @@ class RegistrationTest extends TestCase
         $response = $this->post('/register', [
             'name' => 'Dosen Test',
             'nim_nip' => '198501012010121002',
+            'location' => 'FT',
             'email' => 'dosen@unsoed.ac.id',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -75,6 +78,29 @@ class RegistrationTest extends TestCase
 
         $this->assertGuest();
         $response->assertSessionHasErrors('nim_nip');
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_registration_requires_valid_location(): void
+    {
+        $missing = $this->post('/register', [
+            'name' => 'No Location User',
+            'nim_nip' => 'H1D022088',
+            'email' => 'noloc@mhs.unsoed.ac.id',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+        $missing->assertSessionHasErrors('location');
+
+        $invalid = $this->post('/register', [
+            'name' => 'Invalid Location User',
+            'nim_nip' => 'H1D022089',
+            'location' => 'INVALID_CODE',
+            'email' => 'invloc@mhs.unsoed.ac.id',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+        $invalid->assertSessionHasErrors('location');
         $this->assertDatabaseCount('users', 0);
     }
 }
