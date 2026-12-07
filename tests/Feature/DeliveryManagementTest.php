@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -25,7 +26,7 @@ class DeliveryManagementTest extends TestCase
         return User::factory()->create(['role' => User::ROLE_ADMIN]);
     }
 
-    private function makeProcessingOrder(User $buyer, User $seller, string $status = Order::STATUS_PROCESSING): array
+    private function makeProcessingOrder(User $buyer, User $seller, string $status = Order::STATUS_PROCESSING, bool $withPaidPayment = true): array
     {
         $category = Category::firstOrCreate(['name' => 'Buku Kuliah']);
         $book = Book::create([
@@ -55,6 +56,18 @@ class DeliveryManagementTest extends TestCase
             'price' => 35000,
             'quantity' => 1,
         ]);
+
+        if ($withPaidPayment) {
+            Payment::create([
+                'order_id' => $order->id,
+                'payment_method' => Payment::METHOD_E_WALLET,
+                'ewallet_provider' => 'GoPay',
+                'amount' => 36000,
+                'payment_status' => Payment::STATUS_PAID,
+                'transaction_reference' => 'BOOKSOED-TEST-'.$order->id,
+                'paid_at' => now(),
+            ]);
+        }
 
         return [$order, $book];
     }
@@ -97,19 +110,113 @@ class DeliveryManagementTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_delivery_cannot_be_created_for_non_processing_order(): void
+    public function test_buyer_can_create_delivery_after_ewallet_paid_and_after_cod_pending(): void
     {
         $buyer = $this->makeStudent();
         $seller = $this->makeStudent();
-        [$order] = $this->makeProcessingOrder($buyer, $seller, Order::STATUS_PENDING);
 
-        $response = $this->actingAs($buyer)->post(route('deliveries.store', $order), [
+        [$ewalletOrder] = $this->makeProcessingOrder($buyer, $seller, Order::STATUS_PROCESSING, true);
+        $this->actingAs($buyer)->post(route('deliveries.store', $ewalletOrder), [
             'delivery_method' => Delivery::METHOD_CHECKSHOT,
             'pickup_location' => 'FEB',
             'destination' => 'FT',
+        ])->assertRedirect(route('deliveries.show', $ewalletOrder));
+
+        [$codOrder] = $this->makeProcessingOrder($buyer, $seller, Order::STATUS_PENDING, false);
+        Payment::create([
+            'order_id' => $codOrder->id,
+            'payment_method' => Payment::METHOD_COD,
+            'amount' => 36000,
+            'payment_status' => Payment::STATUS_PENDING,
         ]);
 
-        $response->assertSessionHasErrors('order');
+        $this->actingAs($buyer)->post(route('deliveries.store', $codOrder), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'pickup_location' => 'FEB',
+            'destination' => 'ASRAMA',
+        ])->assertRedirect(route('deliveries.show', $codOrder));
+
+        $this->assertDatabaseCount('deliveries', 2);
+    }
+
+    public function test_delivery_creation_rejected_for_unpaid_failed_or_closed_orders(): void
+    {
+        $buyer = $this->makeStudent();
+        $seller = $this->makeStudent();
+
+        // 1. Belum ada payment
+        [$unpaidOrder] = $this->makeProcessingOrder($buyer, $seller, Order::STATUS_PENDING, false);
+        $this->actingAs($buyer)->post(route('deliveries.store', $unpaidOrder), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'pickup_location' => 'FEB',
+            'destination' => 'FT',
+        ])->assertRedirect(route('orders.show', $unpaidOrder))
+            ->assertSessionHasErrors('order');
+
+        // 2. Payment FAILED
+        [$failedOrder] = $this->makeProcessingOrder($buyer, $seller, Order::STATUS_PENDING, false);
+        Payment::create([
+            'order_id' => $failedOrder->id,
+            'payment_method' => Payment::METHOD_E_WALLET,
+            'ewallet_provider' => 'GoPay',
+            'amount' => 36000,
+            'payment_status' => Payment::STATUS_FAILED,
+        ]);
+        $this->actingAs($buyer)->post(route('deliveries.store', $failedOrder), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'pickup_location' => 'FEB',
+            'destination' => 'FT',
+        ])->assertRedirect(route('orders.show', $failedOrder))
+            ->assertSessionHasErrors('order');
+
+        // 3. E-wallet masih PENDING
+        [$pendingEwalletOrder] = $this->makeProcessingOrder($buyer, $seller, Order::STATUS_PENDING, false);
+        Payment::create([
+            'order_id' => $pendingEwalletOrder->id,
+            'payment_method' => Payment::METHOD_E_WALLET,
+            'ewallet_provider' => 'OVO',
+            'amount' => 36000,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+        $this->actingAs($buyer)->post(route('deliveries.store', $pendingEwalletOrder), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'pickup_location' => 'FEB',
+            'destination' => 'FT',
+        ])->assertRedirect(route('orders.show', $pendingEwalletOrder))
+            ->assertSessionHasErrors('order');
+
+        // 4. Order CANCELLED & COMPLETED
+        [$cancelledOrder] = $this->makeProcessingOrder($buyer, $seller, Order::STATUS_CANCELLED, true);
+        $this->actingAs($buyer)->post(route('deliveries.store', $cancelledOrder), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'pickup_location' => 'FEB',
+            'destination' => 'FT',
+        ])->assertRedirect(route('orders.show', $cancelledOrder))
+            ->assertSessionHasErrors('order');
+
+        [$completedOrder] = $this->makeProcessingOrder($buyer, $seller, Order::STATUS_COMPLETED, true);
+        $this->actingAs($buyer)->post(route('deliveries.store', $completedOrder), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'pickup_location' => 'FEB',
+            'destination' => 'FT',
+        ])->assertRedirect(route('orders.show', $completedOrder))
+            ->assertSessionHasErrors('order');
+
+        $this->assertDatabaseCount('deliveries', 0);
+    }
+
+    public function test_delivery_method_other_than_checkshot_is_rejected(): void
+    {
+        $buyer = $this->makeStudent();
+        $seller = $this->makeStudent();
+        [$order] = $this->makeProcessingOrder($buyer, $seller);
+
+        $this->actingAs($buyer)->post(route('deliveries.store', $order), [
+            'delivery_method' => Delivery::METHOD_COD,
+            'pickup_location' => 'FEB',
+            'destination' => 'FT',
+        ])->assertSessionHasErrors('delivery_method');
+
         $this->assertDatabaseCount('deliveries', 0);
     }
 
@@ -120,7 +227,7 @@ class DeliveryManagementTest extends TestCase
         [$order] = $this->makeProcessingOrder($buyer, $seller);
 
         $this->actingAs($buyer)->post(route('deliveries.store', $order), [
-            'delivery_method' => Delivery::METHOD_COD,
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
             'pickup_location' => 'FEB',
             'destination' => 'FEB',
         ])->assertRedirect(route('deliveries.show', $order));
@@ -129,7 +236,7 @@ class DeliveryManagementTest extends TestCase
             'delivery_method' => Delivery::METHOD_CHECKSHOT,
             'pickup_location' => 'FEB',
             'destination' => 'FT',
-        ])->assertSessionHasErrors('order');
+        ])->assertRedirect(route('deliveries.show', $order));
 
         $this->assertDatabaseCount('deliveries', 1);
     }
@@ -257,6 +364,39 @@ class DeliveryManagementTest extends TestCase
             'delivery_status' => Delivery::STATUS_PICKED_UP,
         ])->assertSessionHasNoErrors();
 
+        $this->assertSame(Delivery::STATUS_PICKED_UP, $delivery->fresh()->delivery_status);
+    }
+
+    public function test_seller_cannot_advance_delivery_status_while_order_is_pending_but_can_when_processing(): void
+    {
+        $buyer = $this->makeStudent();
+        $seller = $this->makeStudent();
+        [$order] = $this->makeProcessingOrder($buyer, $seller, Order::STATUS_PENDING, false);
+        Payment::create([
+            'order_id' => $order->id,
+            'payment_method' => Payment::METHOD_COD,
+            'amount' => 36000,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($buyer)->post(route('deliveries.store', $order), [
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'pickup_location' => 'FEB',
+            'destination' => 'FT',
+        ])->assertRedirect(route('deliveries.show', $order));
+
+        $delivery = $order->delivery()->firstOrFail();
+
+        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
+            'delivery_status' => Delivery::STATUS_PICKED_UP,
+        ])->assertSessionHasErrors('order');
+        $this->assertSame(Delivery::STATUS_ASSIGNED, $delivery->fresh()->delivery_status);
+
+        $order->markProcessing();
+
+        $this->actingAs($seller)->patch(route('deliveries.update-status', $delivery), [
+            'delivery_status' => Delivery::STATUS_PICKED_UP,
+        ])->assertSessionHasNoErrors();
         $this->assertSame(Delivery::STATUS_PICKED_UP, $delivery->fresh()->delivery_status);
     }
 }

@@ -431,7 +431,7 @@ class OrderManagementTest extends TestCase
         $this->assertStringStartsWith('COD-', $payment->transaction_reference);
     }
 
-    // 24. Detail Order menyediakan akses ke pengaturan pengiriman saat PROCESSING
+    // 24. Detail Order menyediakan akses ke pengaturan pengiriman setelah pembayaran dibuat
     public function test_buyer_can_access_delivery_setup_from_order_detail(): void
     {
         $buyer = $this->makeUser();
@@ -440,7 +440,12 @@ class OrderManagementTest extends TestCase
 
         $this->placeOrder($buyer, [$book->id]);
         $order = Order::first();
-        $order->markProcessing();
+        Payment::create([
+            'order_id' => $order->id,
+            'payment_method' => Payment::METHOD_COD,
+            'amount' => $order->total_amount,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
 
         $response = $this->actingAs($buyer)->get(route('orders.show', $order));
 
@@ -449,7 +454,7 @@ class OrderManagementTest extends TestCase
         $response->assertSee('Atur Pengiriman '.config('checkshot.service_name'));
     }
 
-    // 25. Order PENDING tidak menampilkan tombol pengaturan pengiriman
+    // 25. Order tanpa pembayaran tidak menampilkan tombol pengaturan pengiriman
     public function test_pending_order_does_not_show_delivery_setup_button(): void
     {
         $buyer = $this->makeUser();
@@ -463,10 +468,10 @@ class OrderManagementTest extends TestCase
 
         $response->assertOk();
         $response->assertDontSee(route('deliveries.create', $order));
-        $response->assertSee('Pengiriman dapat diatur setelah penjual memproses pesanan.');
+        $response->assertSee('Lakukan pembayaran terlebih dahulu untuk mengatur pengiriman.');
     }
 
-    // 25. Detail Order menyediakan akses tracking setelah pengiriman dibuat
+    // 26. Detail Order menyediakan akses tracking setelah pengiriman dibuat
     public function test_buyer_can_access_delivery_tracking_from_order_detail(): void
     {
         $buyer = $this->makeUser();
@@ -475,7 +480,15 @@ class OrderManagementTest extends TestCase
 
         $this->placeOrder($buyer, [$book->id]);
         $order = Order::first();
-        $order->markProcessing();
+        Payment::create([
+            'order_id' => $order->id,
+            'payment_method' => Payment::METHOD_E_WALLET,
+            'ewallet_provider' => 'GoPay',
+            'amount' => $order->total_amount,
+            'payment_status' => Payment::STATUS_PAID,
+            'transaction_reference' => 'BOOKSOED-ORDER-TRACK',
+            'paid_at' => now(),
+        ]);
 
         $this->actingAs($buyer)->post(route('deliveries.store', $order), [
             'delivery_method' => 'checkshot',
@@ -487,10 +500,10 @@ class OrderManagementTest extends TestCase
 
         $response->assertOk();
         $response->assertSee(route('deliveries.show', $order));
-        $response->assertSee('Lacak Pengiriman');
+        $response->assertSee('Lacak Pengiriman '.config('checkshot.service_name'));
     }
 
-    // 27. Akses deliveries.create untuk order PENDING diarahkan ke orders.show dengan error 'order'
+    // 27. Akses deliveries.create untuk order belum dibayar diarahkan ke orders.show dengan error 'order'
     public function test_accessing_delivery_setup_for_pending_order_redirects_with_error(): void
     {
         $buyer = $this->makeUser();
@@ -510,6 +523,46 @@ class OrderManagementTest extends TestCase
             ->get(route('deliveries.create', $order));
 
         $followResponse->assertOk();
-        $followResponse->assertSee('hanya dapat diatur untuk order berstatus PROCESSING');
+        $followResponse->assertSee('Lakukan pembayaran terlebih dahulu untuk mengatur pengiriman.');
+    }
+
+    // 28. Detail order sisi penjual menampilkan kartu pengiriman dan tombol sesuai status
+    public function test_seller_order_detail_shows_delivery_card_and_status_actions(): void
+    {
+        $buyer = $this->makeUser();
+        $seller = $this->makeUser();
+        $book = $this->makeBook($seller);
+
+        $this->placeOrder($buyer, [$book->id]);
+        $order = Order::first();
+        Payment::create([
+            'order_id' => $order->id,
+            'payment_method' => Payment::METHOD_COD,
+            'amount' => $order->total_amount,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($seller)->get(route('seller.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Pembeli belum mengatur pengiriman '.config('checkshot.service_name').'.');
+
+        $this->actingAs($buyer)->post(route('deliveries.store', $order), [
+            'delivery_method' => 'checkshot',
+            'pickup_location' => 'FEB',
+            'destination' => 'FT',
+        ])->assertRedirect(route('deliveries.show', $order));
+
+        $this->actingAs($seller)->get(route('seller.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Proses pesanan terlebih dahulu sebelum menyerahkan buku ke driver.')
+            ->assertDontSee('Serahkan Buku ke Driver')
+            ->assertSee(route('deliveries.show', $order));
+
+        $order->markProcessing();
+
+        $this->actingAs($seller)->get(route('seller.orders.show', $order))
+            ->assertOk()
+            ->assertSee('Serahkan Buku ke Driver')
+            ->assertSee(route('deliveries.show', $order));
     }
 }

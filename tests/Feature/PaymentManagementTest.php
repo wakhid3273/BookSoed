@@ -383,7 +383,7 @@ class PaymentManagementTest extends TestCase
         $response->assertSee('Atur Pengiriman '.config('checkshot.service_name'));
     }
 
-    public function test_payment_show_for_pending_cod_displays_waiting_seller_text_without_delivery_button(): void
+    public function test_payment_show_for_pending_cod_displays_delivery_setup_button(): void
     {
         $payment = Payment::create([
             'order_id' => $this->order->id,
@@ -396,8 +396,25 @@ class PaymentManagementTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Langkah Selanjutnya');
-        $response->assertSee('Pesanan menunggu diproses penjual. Setelah statusnya menjadi PROCESSING, Anda dapat mengatur pengiriman.');
-        $response->assertSee(route('orders.show', $this->order));
+        $response->assertSee(route('deliveries.create', $this->order));
+        $response->assertSee('Atur Pengiriman '.config('checkshot.service_name'));
+    }
+
+    public function test_payment_show_for_pending_ewallet_displays_complete_payment_message(): void
+    {
+        $payment = Payment::create([
+            'order_id' => $this->order->id,
+            'payment_method' => Payment::METHOD_E_WALLET,
+            'ewallet_provider' => 'GoPay',
+            'amount' => 51000,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+
+        $response = $this->actingAs($this->buyer)->get(route('payments.show', $payment));
+
+        $response->assertOk();
+        $response->assertSee('Langkah Selanjutnya');
+        $response->assertSee('Selesaikan pembayaran terlebih dahulu untuk melanjutkan ke pengiriman.');
         $response->assertDontSee(route('deliveries.create', $this->order));
     }
 
