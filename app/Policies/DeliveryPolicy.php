@@ -21,12 +21,11 @@ class DeliveryPolicy
     }
 
     /**
-     * Buyer atau seller dari order dapat membuat/mengatur pengiriman.
+     * Hanya buyer dari order yang dapat membuat/mengatur pengiriman.
      */
     public function create(User $user, Order $order): bool
     {
-        return $user->id === $order->buyer_id
-            || $user->id === $order->seller_id;
+        return $user->id === $order->buyer_id;
     }
 
     /**

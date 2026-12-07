@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Contracts\CheckshotClient;
 use App\Models\Delivery;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Services\DeliveryService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -29,9 +30,9 @@ class DeliveryController extends Controller
             return redirect()->route('deliveries.show', $order);
         }
 
-        if ($order->status !== Order::STATUS_PROCESSING) {
+        if ($eligibilityError = $this->deliveryEligibilityError($order)) {
             return redirect()->route('orders.show', $order)
-                ->withErrors(['order' => 'Pengiriman hanya dapat diatur untuk order berstatus PROCESSING.']);
+                ->withErrors(['order' => $eligibilityError]);
         }
 
         return view('deliveries.create', [
@@ -48,10 +49,19 @@ class DeliveryController extends Controller
     {
         $this->authorize('create', [Delivery::class, $order]);
 
+        if ($order->delivery()->exists()) {
+            return redirect()->route('deliveries.show', $order);
+        }
+
+        if ($eligibilityError = $this->deliveryEligibilityError($order)) {
+            return redirect()->route('orders.show', $order)
+                ->withErrors(['order' => $eligibilityError]);
+        }
+
         $facultyCodes = array_keys(config('checkshot.faculties', []));
 
         $validated = $request->validate([
-            'delivery_method' => ['required', Rule::in([Delivery::METHOD_COD, Delivery::METHOD_CHECKSHOT])],
+            'delivery_method' => ['required', Rule::in([Delivery::METHOD_CHECKSHOT])],
             'pickup_location' => ['required', 'string', Rule::in($facultyCodes)],
             'destination' => ['required', 'string', Rule::in($facultyCodes)],
         ]);
@@ -60,6 +70,21 @@ class DeliveryController extends Controller
 
         return redirect()->route('deliveries.show', $order)
             ->with('status', 'Pengiriman berhasil diatur!');
+    }
+
+    private function deliveryEligibilityError(Order $order): ?string
+    {
+        if (! in_array($order->status, [Order::STATUS_PENDING, Order::STATUS_PROCESSING], true)) {
+            return 'Order sudah dibatalkan atau selesai.';
+        }
+
+        $payment = $order->payment;
+
+        if (! $payment || $payment->isFailed() || ($payment->payment_method === Payment::METHOD_E_WALLET && $payment->isPending())) {
+            return 'Lakukan pembayaran terlebih dahulu untuk mengatur pengiriman.';
+        }
+
+        return null;
     }
 
     public function show(Order $order): View|RedirectResponse

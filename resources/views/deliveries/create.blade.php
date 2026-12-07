@@ -9,7 +9,7 @@
                     ← Kembali ke Detail Order
                 </a>
                 <h1 class="font-serif text-2xl font-bold text-warm-900 mt-2">
-                    Pilih Metode Pengiriman
+                    Atur Pengiriman {{ $serviceName }}
                 </h1>
                 <p class="text-sm text-warm-500 mt-1">
                     Order #{{ str_pad($order->id, 5, '0', STR_PAD_LEFT) }}
@@ -52,72 +52,13 @@
                           class="space-y-6"
                           id="delivery-form">
                         @csrf
+                        <input type="hidden" name="delivery_method" value="{{ \App\Models\Delivery::METHOD_CHECKSHOT }}">
 
-                        {{-- ── Metode Pengiriman ────────────────────── --}}
-                        <div id="delivery-method-section">
-                            <span class="block text-xs font-semibold text-warm-700 uppercase tracking-widest mb-3">
-                                Metode Pengiriman
-                            </span>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {{-- COD Option --}}
-                                <label for="delivery-cod"
-                                       class="relative flex items-start gap-3 p-4 rounded-xl border border-warm-200
-                                              bg-warm-50 cursor-pointer hover:border-brand-300 hover:bg-brand-50/30
-                                              transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
-                                    <input id="delivery-cod"
-                                           name="delivery_method"
-                                           type="radio"
-                                           value="cod"
-                                           {{ old('delivery_method') === 'cod' ? 'checked' : '' }}
-                                           required
-                                           class="mt-0.5 h-4 w-4 text-brand-700 border-warm-300
-                                                  focus:ring-brand-500 focus:ring-2">
-                                    <div>
-                                        <div class="text-sm font-semibold text-warm-900">COD (Bayar di Tempat)</div>
-                                        <div class="text-xs text-warm-500 mt-0.5">Gratis &bull; Serah terima langsung</div>
-                                    </div>
-                                </label>
-
-                                {{-- JekSoed (Checkshot) Option --}}
-                                <label for="delivery-checkshot"
-                                       class="relative flex items-start gap-3 p-4 rounded-xl border border-warm-200
-                                              bg-warm-50 cursor-pointer hover:border-brand-300 hover:bg-brand-50/30
-                                              transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
-                                    <input id="delivery-checkshot"
-                                           name="delivery_method"
-                                           type="radio"
-                                           value="checkshot"
-                                           {{ old('delivery_method', 'checkshot') === 'checkshot' ? 'checked' : '' }}
-                                           class="mt-0.5 h-4 w-4 text-brand-700 border-warm-300
-                                                  focus:ring-brand-500 focus:ring-2">
-                                    <div>
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="text-sm font-semibold text-warm-900">{{ $serviceName }}</span>
-                                            @if ($isSimulation)
-                                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
-                                                    SIMULASI
-                                                </span>
-                                            @endif
-                                        </div>
-                                        <div class="text-xs text-warm-500 mt-0.5">
-                                            Rp {{ number_format($baseFee, 0, ',', '.') }} (sama fakultas) /
-                                            Rp {{ number_format($interFacultyFee, 0, ',', '.') }} (antar fakultas)
-                                        </div>
-                                    </div>
-                                </label>
-                            </div>
-
-                            @error('delivery_method')
-                                <p class="mt-2 text-xs text-red-600">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        {{-- ── Lokasi Penjemputan ───────────────────── --}}
+                        {{-- ── Lokasi Penjemputan (Fakultas Penjual) ── --}}
                         <div id="pickup-section">
                             <label for="pickup_location"
                                    class="block text-xs font-semibold text-warm-700 uppercase tracking-widest mb-2">
-                                Lokasi Penjemputan (Fakultas / Titik Temu)
+                                Titik Jemput (Fakultas Penjual)
                             </label>
                             <select name="pickup_location"
                                     id="pickup_location"
@@ -193,14 +134,8 @@
             const pickup = document.getElementById('pickup_location');
             const dest = document.getElementById('destination');
             const feeEl = document.getElementById('estimated-fee');
-            const radios = document.querySelectorAll('input[name="delivery_method"]');
 
             function updateFee() {
-                const method = document.querySelector('input[name="delivery_method"]:checked')?.value;
-                if (method !== 'checkshot') {
-                    feeEl.textContent = 'Rp 0 (COD)';
-                    return;
-                }
                 if (!pickup.value || !dest.value) {
                     feeEl.textContent = 'Pilih lokasi jemput & tujuan';
                     return;
@@ -211,7 +146,6 @@
 
             pickup.addEventListener('change', updateFee);
             dest.addEventListener('change', updateFee);
-            radios.forEach(r => r.addEventListener('change', updateFee));
             updateFee();
         })();
     </script>
