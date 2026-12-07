@@ -44,11 +44,11 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 3. Buat Akun Dummy Mahasiswa 1 (Seller) — lokasi Fakultas Teknik (Blater)
+        // 3. Buat Akun Dummy Mahasiswa 1 (Seller: Haydar) — lokasi Fakultas Teknik (Blater)
         $seller = User::firstOrCreate(
-            ['email' => 'seller@unsoed.ac.id'],
+            ['email' => 'haydar@mhs.unsoed.ac.id'],
             [
-                'name' => 'Budi Penjual',
+                'name' => 'Haydar',
                 'password' => Hash::make('password'),
                 'role' => User::ROLE_STUDENT,
                 'nim_nip' => 'H1A021001',
@@ -60,11 +60,11 @@ class DatabaseSeeder extends Seeder
             $seller->update(['location' => 'FT']);
         }
 
-        // 4. Buat Akun Dummy Mahasiswa 2 (Buyer) — lokasi zona pusat (FMIPA)
+        // 4. Buat Akun Dummy Mahasiswa 2 (Buyer: Wakhid) — lokasi zona pusat (FMIPA)
         $buyer = User::firstOrCreate(
-            ['email' => 'buyer@unsoed.ac.id'],
+            ['email' => 'wakhid@mhs.unsoed.ac.id'],
             [
-                'name' => 'Siti Pembeli',
+                'name' => 'Wakhid',
                 'password' => Hash::make('password'),
                 'role' => User::ROLE_STUDENT,
                 'nim_nip' => 'H1A021002',
@@ -135,7 +135,7 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Tetralogi Buru jilid 1, sampul rapi dan terawat.',
             ],
             [
-                'user_id' => $buyer->id,
+                'user_id' => $seller->id,
                 'category_id' => $novelCat?->id,
                 'title' => 'Laut Bercerita',
                 'author' => 'Leila S. Chudori',
@@ -166,7 +166,7 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Halaman lengkap, tidak ada lipatan.',
             ],
             [
-                'user_id' => $buyer->id,
+                'user_id' => $seller->id,
                 'category_id' => $komikCat?->id,
                 'title' => 'Si Juki: Lika-Liku Anak Kos',
                 'author' => 'Faza Meonk',
