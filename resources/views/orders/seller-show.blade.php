@@ -249,49 +249,24 @@
                     <div class="pt-3 border-t border-warm-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         @if ($delivery->delivery_status === \App\Models\Delivery::STATUS_DELIVERED)
                             <p class="text-xs text-warm-600 font-medium">
-                                Menunggu pembeli mengonfirmasi buku diterima.
+                                Buku sudah sampai. Menunggu pembeli mengonfirmasi buku diterima.
                             </p>
                         @elseif ($delivery->delivery_status === \App\Models\Delivery::STATUS_COMPLETED)
                             <p class="text-xs text-emerald-700 font-semibold">
                                 Pengiriman selesai.
                             </p>
+                        @elseif (in_array($delivery->delivery_status, [\App\Models\Delivery::STATUS_PICKED_UP, \App\Models\Delivery::STATUS_ON_DELIVERY], true))
+                            <p class="text-xs text-brand-700 font-medium">
+                                Buku sedang dalam perjalanan menuju pembeli.
+                            </p>
                         @elseif ($order->status === \App\Models\Order::STATUS_PENDING)
                             <p class="text-xs text-amber-800 font-medium">
-                                Proses pesanan terlebih dahulu sebelum menyerahkan buku ke driver.
+                                Proses pesanan terlebih dahulu agar driver {{ $serviceName }} dapat mengambil buku.
                             </p>
                         @else
-                            @php
-                                $nextStep = match ($delivery->delivery_status) {
-                                    \App\Models\Delivery::STATUS_PENDING, \App\Models\Delivery::STATUS_PROCESSING => [
-                                        'status' => \App\Models\Delivery::STATUS_ASSIGNED,
-                                        'label' => 'Panggil Driver ' . $serviceName,
-                                    ],
-                                    \App\Models\Delivery::STATUS_ASSIGNED => [
-                                        'status' => \App\Models\Delivery::STATUS_PICKED_UP,
-                                        'label' => 'Serahkan Buku ke Driver',
-                                    ],
-                                    \App\Models\Delivery::STATUS_PICKED_UP => [
-                                        'status' => \App\Models\Delivery::STATUS_ON_DELIVERY,
-                                        'label' => 'Driver Berangkat (simulasi)',
-                                    ],
-                                    \App\Models\Delivery::STATUS_ON_DELIVERY => [
-                                        'status' => \App\Models\Delivery::STATUS_DELIVERED,
-                                        'label' => 'Buku Sampai (simulasi)',
-                                    ],
-                                    default => null,
-                                };
-                            @endphp
-
-                            @if ($nextStep)
-                                <form action="{{ route('deliveries.update-status', $delivery) }}" method="POST">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="delivery_status" value="{{ $nextStep['status'] }}">
-                                    <button type="submit" class="btn-sm-primary text-xs px-5 py-2.5">
-                                        {{ $nextStep['label'] }}
-                                    </button>
-                                </form>
-                            @endif
+                            <p class="text-xs text-warm-600 font-medium">
+                                Menunggu driver {{ $serviceName }} mengambil buku.
+                            </p>
                         @endif
 
                         <a href="{{ route('deliveries.show', $order) }}"

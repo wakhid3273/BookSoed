@@ -38,18 +38,17 @@ class DeliveryPolicy
     }
 
     /**
-     * Seller dapat memperbarui status pengiriman.
+     * Operator JekSoed (dan admin via before) dapat memperbarui status pengiriman.
      * Buyer hanya boleh mengonfirmasi pesanan diterima (delivered -> completed).
+     * Seller tidak lagi mengubah status pengiriman.
      */
     public function updateStatus(User $user, Delivery $delivery, ?string $newStatus = null): bool
     {
-        $order = $delivery->order;
-
-        if ($user->id === $order->seller_id) {
+        if ($user->isJekSoed()) {
             return true;
         }
 
-        if ($user->id === $order->buyer_id) {
+        if ($user->id === $delivery->order->buyer_id) {
             return $delivery->delivery_status === Delivery::STATUS_DELIVERED
                 && $newStatus === Delivery::STATUS_COMPLETED;
         }

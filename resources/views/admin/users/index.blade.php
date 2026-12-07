@@ -70,11 +70,20 @@
                                         </td>
                                         <td class="px-4 py-4 text-xs text-warm-600">{{ $user->email }}</td>
                                         <td class="px-4 py-4 text-center">
-                                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full border
-                                                {{ $user->role === 'admin'
-                                                   ? 'bg-amber-100 text-amber-800 border-amber-200'
-                                                   : 'bg-warm-100 text-warm-700 border-warm-200' }}">
-                                                {{ $user->role === 'admin' ? 'Admin' : 'Mahasiswa' }}
+                                            @php
+                                                $roleBadgeClass = match ($user->role) {
+                                                    'admin' => 'bg-amber-100 text-amber-800 border-amber-200',
+                                                    'jeksoed' => 'bg-brand-50 text-brand-700 border-brand-200',
+                                                    default => 'bg-warm-100 text-warm-700 border-warm-200',
+                                                };
+                                                $roleLabel = match ($user->role) {
+                                                    'admin' => 'Admin',
+                                                    'jeksoed' => 'Operator ' . config('checkshot.service_name', 'JekSoed'),
+                                                    default => 'Mahasiswa',
+                                                };
+                                            @endphp
+                                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full border {{ $roleBadgeClass }}">
+                                                {{ $roleLabel }}
                                             </span>
                                         </td>
                                         <td class="px-4 py-4 text-center">
