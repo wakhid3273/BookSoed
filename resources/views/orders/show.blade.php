@@ -14,6 +14,12 @@
                 </div>
             @endif
 
+            @if ($errors->has('order'))
+                <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm font-medium">
+                    ⚠ {{ $errors->first('order') }}
+                </div>
+            @endif
+
             {{-- Order Header Card --}}
             <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 space-y-4">
                 <div class="flex justify-between items-start border-b border-warm-200 pb-4">
