@@ -9,6 +9,18 @@
                 <span class="text-xs text-warm-700 font-medium truncate max-w-xs">{{ $book->title }}</span>
             </div>
 
+            @if (session('success'))
+                <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-medium">
+                    ✓ {{ session('success') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm font-medium">
+                    ✕ {{ session('error') }}
+                </div>
+            @endif
+
             @if (session('wishlist_status'))
                 <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-medium">
                     ✓ {{ session('wishlist_status') }}
@@ -135,10 +147,15 @@
                                         @csrf
                                         <button type="submit"
                                                 class="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold rounded-xl border transition-all duration-200 {{ $isWishlisted ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100' : 'bg-warm-50 text-warm-700 border-warm-200 hover:bg-warm-100' }}">
-                                            {{ $isWishlisted ? '❤️ Di Wishlist' : '🤍 Tambah ke Wishlist' }}
+                                            {{ $isWishlisted ? '♥ Hapus dari Wishlist' : '♡ Simpan ke Wishlist' }}
                                         </button>
                                     </form>
                                 @endif
+                            @else
+                                <a href="{{ route('login') }}"
+                                   class="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold rounded-xl border bg-warm-50 text-warm-700 border-warm-200 hover:bg-warm-100 transition-all duration-200">
+                                    ♡ Simpan ke Wishlist
+                                </a>
                             @endauth
 
                             @can('update', $book)
