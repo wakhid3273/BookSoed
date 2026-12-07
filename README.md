@@ -102,6 +102,7 @@ Akun berikut dibuat otomatis oleh `DatabaseSeeder` dan **hanya digunakan untuk d
 | Peran | Nama | Email | Password |
 | :--- | :--- | :--- | :--- |
 | Admin (`admin`) | Admin BookSoed | `admin@booksoed.ac.id` | `password` |
+| Operator JekSoed (`jeksoed`) | Operator JekSoed | `jeksoed@booksoed.ac.id` | `password` |
 | Penjual (`student`) | Budi Penjual | `seller@unsoed.ac.id` | `password` |
 | Pembeli (`student`) | Siti Pembeli | `buyer@unsoed.ac.id` | `password` |
 
@@ -109,11 +110,12 @@ Akun berikut dibuat otomatis oleh `DatabaseSeeder` dan **hanya digunakan untuk d
 
 ## Alur Demo Singkat
 
-1. **Pemesanan & Pembayaran**: Login sebagai Pembeli (`buyer@unsoed.ac.id`), pilih buku di katalog, buat order, lalu pilih metode pembayaran (E-Wallet simulasi atau COD).
-2. **Pemrosesan oleh Penjual**: Login sebagai Penjual (`seller@unsoed.ac.id`), buka daftar order masuk, lalu proses pesanan (atau konfirmasi COD bila metode pembayaran COD).
-3. **Pengaturan Pengiriman & Penyelesaian**: Kembali sebagai Pembeli, atur pengiriman (COD atau **JekSoed**) pada detail order yang sudah berstatus diproses, pantau status pengiriman, dan selesaikan order.
-4. **Ulasan & Rating**: Setelah order selesai, Pembeli dapat memberikan ulasan dan rating untuk Penjual.
-5. **Moderasi Admin**: Login sebagai Admin (`admin@booksoed.ac.id`) untuk memantau transaksi, melakukan takedown listing buku, atau menonaktifkan akun pengguna.
+1. **Pemesanan & Pembayaran**: Login sebagai Pembeli (`buyer@unsoed.ac.id`), pilih buku di katalog, buat order, lalu pilih metode pembayaran (**E-Wallet** simulasi atau **COD**).
+2. **Pengaturan Pengiriman oleh Pembeli**: Begitu pembayaran dibuat (E-Wallet berstatus `PAID` atau memilih `COD`), Pembeli langsung dapat mengatur pengiriman **JekSoed** (titik jemput otomatis dari fakultas penjual, tujuan fakultas pembeli, ongkir dihitung otomatis per zona).
+3. **Pemrosesan oleh Penjual**: Login sebagai Penjual (`seller@unsoed.ac.id`), buka daftar order masuk, lalu klik **Proses Pesanan** (`PENDING` → `PROCESSING`) agar driver JekSoed dapat mengambil buku (serta konfirmasi COD bila metode pembayaran COD).
+4. **Simulasi Kurir oleh Operator JekSoed**: Login sebagai Operator JekSoed (`jeksoed@booksoed.ac.id`) untuk membuka **Panel JekSoed** (`/jeksoed`) dan memajukan status pengiriman bertahap (`Kurir Ditugaskan` → `Sudah Diambil` → `Dalam Pengiriman` → `Terkirim`).
+5. **Konfirmasi & Ulasan Pembeli**: Kembali sebagai Pembeli, klik konfirmasi buku diterima pada halaman tracking pengiriman (`Selesai`, order menjadi `COMPLETED`, buku menjadi `SOLD`), lalu berikan ulasan dan rating untuk Penjual.
+6. **Moderasi Admin**: Login sebagai Admin (`admin@booksoed.ac.id`) untuk memantau transaksi, melakukan takedown listing buku, atau menonaktifkan akun pengguna.
 
 ---
 
@@ -122,7 +124,10 @@ Akun berikut dibuat otomatis oleh `DatabaseSeeder` dan **hanya digunakan untuk d
 - **Simulasi Pembayaran & Pengiriman**:
   - Pembayaran **E-Wallet** dan layanan antar **JekSoed** bersifat **simulasi**.
   - Pada `config/booksoed.php`, flag `BOOKSOED_PAYMENT_SIMULATION` (default `false` di `.env.example`) mengontrol tombol simulasi pembayaran E-Wallet. Selama `APP_ENV` bukan `production` (misalnya `local`), simulasi tetap aktif secara otomatis; ubah `BOOKSOED_PAYMENT_SIMULATION=true` jika ingin mengaktifkan simulasi pada environment `production`.
-  - Pengiriman **JekSoed** menggunakan konfigurasi `CHECKSHOT_SIMULATION=true` di `config/checkshot.php` dengan tarif dan daftar driver simulasi.
+  - Pengiriman **JekSoed** menggunakan konfigurasi `CHECKSHOT_SIMULATION=true` serta pemetaan zona & matriks tarif estimasi di `config/checkshot.php`.
+- **Lokasi Wajib di Profil & Role JekSoed**:
+  - Pengguna ber-role `student` wajib memilih **Lokasi / Fakultas** saat registrasi maupun di halaman profil; mahasiswa yang belum memiliki lokasi akan diarahkan otomatis ke halaman profil.
+  - Akun ber-role `jeksoed` hanya mengakses **Panel JekSoed** (`/jeksoed`), pengaturan profil, dan logout; registrasi publik hanya membuat akun `student`.
 - **Batasan Pendaftaran Akun Baru**:
   - Pendaftaran akun baru hanya menerima email dengan domain kampus yang diizinkan di `config/booksoed.php` (`unsoed.ac.id` dan `mhs.unsoed.ac.id`) serta mewajibkan pengisian **NIM**.
 - **Pembatalan Order Kedaluwarsa**:
