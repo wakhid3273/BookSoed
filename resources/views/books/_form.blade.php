@@ -63,7 +63,7 @@
 {{-- Price --}}
 <div>
     <label for="price" class="block text-xs font-semibold text-warm-800 mb-1">Harga Jual (Rp) <span class="text-rose-500">*</span></label>
-    @if (isset($book) && $book->status === 'RESERVED')
+    @if (isset($book) && $book->status === \App\Models\Book::STATUS_RESERVED)
         <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 mb-2">
             ⚠️ Harga dikunci karena buku sedang dalam proses transaksi (RESERVED).
         </div>

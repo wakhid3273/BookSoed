@@ -30,6 +30,7 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
+                'location' => 'FT',
             ]);
 
         $response
@@ -40,6 +41,7 @@ class ProfileTest extends TestCase
 
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
+        $this->assertSame('FT', $user->location);
         $this->assertNull($user->email_verified_at);
     }
 
@@ -52,6 +54,7 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Test User',
                 'email' => $user->email,
+                'location' => 'FMIPA',
             ]);
 
         $response
@@ -95,5 +98,35 @@ class ProfileTest extends TestCase
             ->assertRedirect('/profile');
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_student_without_location_is_redirected_to_profile_and_can_update_location(): void
+    {
+        $student = User::factory()->create(['role' => User::ROLE_STUDENT, 'location' => null]);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'location' => null]);
+        $jeksoed = User::factory()->create(['role' => User::ROLE_JEKSOED, 'location' => null]);
+
+        $this->actingAs($student)
+            ->get(route('books.my-listings'))
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('warning', 'Lengkapi lokasi (fakultas) Anda terlebih dahulu.');
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+        $this->actingAs($jeksoed)->get(route('jeksoed.index'))->assertOk();
+
+        $this->actingAs($student)
+            ->patch('/profile', [
+                'name' => $student->name,
+                'email' => $student->email,
+                'location' => 'FK',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('FK', $student->fresh()->location);
+
+        $this->actingAs($student->fresh())
+            ->get(route('books.my-listings'))
+            ->assertOk();
     }
 }

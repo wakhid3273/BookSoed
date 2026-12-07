@@ -12,54 +12,67 @@
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-1 sm:flex sm:items-center">
-                    <a href="{{ url('/') }}"
-                       class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->is('/') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
-                        Beranda
-                    </a>
-                    <a href="{{ route('books.index') }}"
-                       class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('books.index') || request()->routeIs('books.show') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
-                        Marketplace
-                    </a>
+                    @if (Auth::check() && Auth::user()->isJekSoed())
+                        <a href="{{ route('jeksoed.index') }}"
+                           class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('jeksoed.*') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
+                            Panel {{ config('checkshot.service_name', 'JekSoed') }}
+                        </a>
+                    @else
+                        <a href="{{ url('/') }}"
+                           class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->is('/') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
+                            Beranda
+                        </a>
+                        <a href="{{ route('books.index') }}"
+                           class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('books.index') || request()->routeIs('books.show') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
+                            Marketplace
+                        </a>
 
-                    @auth
-                        <a href="{{ route('orders.index') }}"
-                           class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('orders.*') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
-                            Order Saya
-                        </a>
-                        <a href="{{ route('books.my-listings') }}"
-                           class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('books.my-listings') || request()->routeIs('books.create') || request()->routeIs('books.edit') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
-                            Listing Saya
-                        </a>
-                        <a href="{{ route('seller.orders.index') }}"
-                           class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('seller.orders.*') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
-                            Pesanan Masuk
-                        </a>
-                        <a href="{{ route('crm.wishlist') }}"
-                           class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('crm.wishlist') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
-                            Wishlist
-                        </a>
-                        @if (!(Auth::user()->role === 'admin'))
-                        <a href="{{ route('crm.dashboard') }}"
-                           class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('crm.dashboard') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
-                            Profil Civitas
-                        </a>
-                        @endif
-                        @if (Auth::user()->role === 'admin')
-                            <a href="{{ route('admin.dashboard') }}"
-                               class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('admin.dashboard') ? 'bg-amber-100 text-amber-900 font-semibold' : 'text-amber-800 hover:bg-amber-50' }}">
-                                Admin ERP
+                        @auth
+                            <a href="{{ route('orders.index') }}"
+                               class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('orders.*') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
+                                Order Saya
                             </a>
-                        @endif
-                    @endauth
+                            <a href="{{ route('books.my-listings') }}"
+                               class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('books.my-listings') || request()->routeIs('books.create') || request()->routeIs('books.edit') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
+                                Listing Saya
+                            </a>
+                            <a href="{{ route('seller.orders.index') }}"
+                               class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('seller.orders.*') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
+                                Pesanan Masuk
+                            </a>
+                            <a href="{{ route('crm.wishlist') }}"
+                               class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('crm.wishlist') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
+                                Wishlist
+                            </a>
+                            @if (!(Auth::user()->role === 'admin'))
+                            <a href="{{ route('crm.dashboard') }}"
+                               class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('crm.dashboard') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
+                                Profil Civitas
+                            </a>
+                            @endif
+                            @if (Auth::user()->role === 'admin')
+                                <a href="{{ route('admin.dashboard') }}"
+                                   class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('admin.dashboard') ? 'bg-amber-100 text-amber-900 font-semibold' : 'text-amber-800 hover:bg-amber-50' }}">
+                                    Admin ERP
+                                </a>
+                                <a href="{{ route('jeksoed.index') }}"
+                                   class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 {{ request()->routeIs('jeksoed.*') ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-warm-800 hover:text-brand-700 hover:bg-warm-100' }}">
+                                    Panel {{ config('checkshot.service_name', 'JekSoed') }}
+                                </a>
+                            @endif
+                        @endauth
+                    @endif
                 </div>
             </div>
 
             <!-- Right Actions (Sell Book CTA & Profile / Auth) -->
             <div class="hidden sm:flex sm:items-center sm:gap-3">
-                <a href="{{ route('books.create') }}"
-                   class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white font-medium text-sm rounded-lg shadow-sm hover:shadow transition duration-150">
-                    <span>+</span> Jual Buku
-                </a>
+                @if (!(Auth::check() && Auth::user()->isJekSoed()))
+                    <a href="{{ route('books.create') }}"
+                       class="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white font-medium text-sm rounded-lg shadow-sm hover:shadow transition duration-150">
+                        <span>+</span> Jual Buku
+                    </a>
+                @endif
 
                 @auth
                     <div class="ms-2">
@@ -77,14 +90,16 @@
                             </x-slot>
 
                             <x-slot name="content">
-                                @if (!(Auth::user()->role === 'admin'))
-                                <x-dropdown-link :href="route('crm.dashboard')">
-                                    Dashboard Civitas
-                                </x-dropdown-link>
+                                @if (!Auth::user()->isJekSoed())
+                                    @if (!(Auth::user()->role === 'admin'))
+                                    <x-dropdown-link :href="route('crm.dashboard')">
+                                        Dashboard Civitas
+                                    </x-dropdown-link>
+                                    @endif
+                                    <x-dropdown-link :href="route('crm.wishlist')">
+                                        Wishlist
+                                    </x-dropdown-link>
                                 @endif
-                                <x-dropdown-link :href="route('crm.wishlist')">
-                                    Wishlist
-                                </x-dropdown-link>
                                 <x-dropdown-link :href="route('profile.edit')">
                                     Pengaturan Profil
                                 </x-dropdown-link>
@@ -129,31 +144,45 @@
 
     <!-- Responsive Mobile Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden bg-warm-50 border-t border-warm-200 px-4 pt-3 pb-4 space-y-2">
-        <a href="{{ route('books.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('books.index') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
-            Marketplace Buku
-        </a>
+        @if (Auth::check() && Auth::user()->isJekSoed())
+            <a href="{{ route('jeksoed.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('jeksoed.*') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
+                Panel {{ config('checkshot.service_name', 'JekSoed') }}
+            </a>
+        @else
+            <a href="{{ route('books.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('books.index') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
+                Marketplace Buku
+            </a>
+
+            @auth
+                <a href="{{ route('orders.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('orders.*') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
+                    Order Saya
+                </a>
+                <a href="{{ route('books.my-listings') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('books.my-listings') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
+                    Listing Saya
+                </a>
+                <a href="{{ route('seller.orders.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('seller.orders.*') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
+                    Pesanan Masuk
+                </a>
+                <a href="{{ route('crm.wishlist') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('crm.wishlist') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
+                    Wishlist
+                </a>
+                @if (!(Auth::user()->role === 'admin'))
+                <a href="{{ route('crm.dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('crm.dashboard') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
+                    Profil Civitas
+                </a>
+                @endif
+                @if (Auth::user()->role === 'admin')
+                    <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-medium bg-amber-100 text-amber-900">
+                        Admin ERP
+                    </a>
+                    <a href="{{ route('jeksoed.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('jeksoed.*') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
+                        Panel {{ config('checkshot.service_name', 'JekSoed') }}
+                    </a>
+                @endif
+            @endauth
+        @endif
 
         @auth
-            <a href="{{ route('orders.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('orders.*') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
-                Order Saya
-            </a>
-            <a href="{{ route('books.my-listings') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('books.my-listings') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
-                Listing Saya
-            </a>
-            <a href="{{ route('seller.orders.index') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('seller.orders.*') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
-                Pesanan Masuk
-            </a>
-            <a href="{{ route('crm.wishlist') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('crm.wishlist') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
-                Wishlist
-            </a>
-            <a href="{{ route('crm.dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('crm.dashboard') ? 'bg-brand-100 text-brand-800' : 'text-warm-800' }}">
-                Profil Civitas
-            </a>
-            @if (Auth::user()->role === 'admin')
-                <a href="{{ route('admin.dashboard') }}" class="block px-3 py-2 rounded-lg text-sm font-medium bg-amber-100 text-amber-900">
-                    Admin ERP
-                </a>
-            @endif
 
             <div class="pt-3 border-t border-warm-200">
                 <div class="px-3 mb-2">

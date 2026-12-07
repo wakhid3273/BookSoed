@@ -15,6 +15,7 @@ class UserRoleManagementTest extends TestCase
         $response = $this->post('/register', [
             'name' => 'Mahasiswa Test',
             'nim_nip' => 'H1A021001',
+            'location' => 'FMIPA',
             'email' => 'mahasiswa@unsoed.ac.id',
             'password' => 'password123',
             'password_confirmation' => 'password123',
@@ -60,6 +61,7 @@ class UserRoleManagementTest extends TestCase
         $response = $this->actingAs($user)->patch('/profile', [
             'name' => 'Name Updated',
             'email' => $user->email,
+            'location' => 'FMIPA',
             'role' => 'admin',
         ]);
 

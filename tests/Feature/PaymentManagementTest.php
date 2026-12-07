@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
@@ -40,7 +41,7 @@ class PaymentManagementTest extends TestCase
             'author' => 'Author Test',
             'price' => 50000,
             'condition' => 'GOOD',
-            'status' => 'RESERVED',
+            'status' => Book::STATUS_RESERVED,
         ]);
 
         $this->order = Order::create([
@@ -360,5 +361,90 @@ class PaymentManagementTest extends TestCase
         $this->actingAs($this->buyer)
             ->post(route('payments.simulate-success', $payment))
             ->assertRedirect(route('payments.show', $payment));
+    }
+
+    public function test_payment_show_for_paid_ewallet_displays_delivery_setup_button(): void
+    {
+        $payment = Payment::create([
+            'order_id' => $this->order->id,
+            'payment_method' => Payment::METHOD_E_WALLET,
+            'ewallet_provider' => 'GoPay',
+            'amount' => 51000,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+
+        $response = $this->actingAs($this->buyer)
+            ->followingRedirects()
+            ->post(route('payments.simulate-success', $payment));
+
+        $response->assertOk();
+        $response->assertSee('Langkah Selanjutnya');
+        $response->assertSee(route('deliveries.create', $this->order));
+        $response->assertSee('Atur Pengiriman '.config('checkshot.service_name'));
+    }
+
+    public function test_payment_show_for_pending_cod_displays_delivery_setup_button(): void
+    {
+        $payment = Payment::create([
+            'order_id' => $this->order->id,
+            'payment_method' => Payment::METHOD_COD,
+            'amount' => 51000,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+
+        $response = $this->actingAs($this->buyer)->get(route('payments.show', $payment));
+
+        $response->assertOk();
+        $response->assertSee('Langkah Selanjutnya');
+        $response->assertSee(route('deliveries.create', $this->order));
+        $response->assertSee('Atur Pengiriman '.config('checkshot.service_name'));
+    }
+
+    public function test_payment_show_for_pending_ewallet_displays_complete_payment_message(): void
+    {
+        $payment = Payment::create([
+            'order_id' => $this->order->id,
+            'payment_method' => Payment::METHOD_E_WALLET,
+            'ewallet_provider' => 'GoPay',
+            'amount' => 51000,
+            'payment_status' => Payment::STATUS_PENDING,
+        ]);
+
+        $response = $this->actingAs($this->buyer)->get(route('payments.show', $payment));
+
+        $response->assertOk();
+        $response->assertSee('Langkah Selanjutnya');
+        $response->assertSee('Selesaikan pembayaran terlebih dahulu untuk melanjutkan ke pengiriman.');
+        $response->assertDontSee(route('deliveries.create', $this->order));
+    }
+
+    public function test_payment_show_for_order_with_delivery_displays_tracking_link(): void
+    {
+        $this->order->markProcessing();
+
+        $payment = Payment::create([
+            'order_id' => $this->order->id,
+            'payment_method' => Payment::METHOD_E_WALLET,
+            'ewallet_provider' => 'OVO',
+            'amount' => 51000,
+            'payment_status' => Payment::STATUS_PAID,
+            'transaction_reference' => 'BOOKSOED-TRACK-1',
+            'paid_at' => now(),
+        ]);
+
+        Delivery::create([
+            'order_id' => $this->order->id,
+            'delivery_method' => Delivery::METHOD_CHECKSHOT,
+            'pickup_location' => 'FEB',
+            'destination' => 'ASRAMA',
+            'delivery_status' => Delivery::STATUS_PENDING,
+        ]);
+
+        $response = $this->actingAs($this->buyer)->get(route('payments.show', $payment));
+
+        $response->assertOk();
+        $response->assertSee(route('deliveries.show', $this->order));
+        $response->assertSee('Lacak Pengiriman '.config('checkshot.service_name'));
+        $response->assertDontSee(route('deliveries.create', $this->order));
     }
 }

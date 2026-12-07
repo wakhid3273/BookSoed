@@ -121,6 +121,47 @@
                 </div>
             @endif
 
+            {{-- Langkah Selanjutnya menuju Pengiriman --}}
+            @if (
+                auth()->id() === $payment->order->buyer_id
+                && $payment->order->status !== \App\Models\Order::STATUS_CANCELLED
+                && ! $payment->isFailed()
+            )
+                <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 space-y-4">
+                    <h3 class="font-bold text-warm-900 text-sm">Langkah Selanjutnya</h3>
+
+                    @if ($payment->order->delivery)
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <p class="text-xs text-warm-600">
+                                Pengiriman sudah diatur. Pantau status pengiriman pesanan Anda di sini.
+                            </p>
+                            <a href="{{ route('deliveries.show', $payment->order) }}" class="btn-sm-primary text-xs px-5 py-2.5 shrink-0">
+                                📦 Lacak Pengiriman {{ config('checkshot.service_name') }}
+                            </a>
+                        </div>
+                    @elseif (
+                        in_array($payment->order->status, [\App\Models\Order::STATUS_PENDING, \App\Models\Order::STATUS_PROCESSING], true)
+                        && ($payment->isPaid() || $payment->payment_method === \App\Models\Payment::METHOD_COD)
+                    )
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                            <p class="text-xs text-warm-600">
+                                Anda sudah dapat mengatur pengiriman buku sekarang melalui {{ config('checkshot.service_name') }}.
+                            </p>
+                            <a href="{{ route('deliveries.create', $payment->order) }}" class="btn-sm-primary text-xs px-5 py-2.5 shrink-0">
+                                🚚 Atur Pengiriman {{ config('checkshot.service_name') }}
+                            </a>
+                        </div>
+                    @elseif (
+                        $payment->payment_method === \App\Models\Payment::METHOD_E_WALLET
+                        && $payment->isPending()
+                    )
+                        <p class="text-xs text-warm-600">
+                            Selesaikan pembayaran terlebih dahulu untuk melanjutkan ke pengiriman.
+                        </p>
+                    @endif
+                </div>
+            @endif
+
         </div>
     </div>
 </x-app-layout>

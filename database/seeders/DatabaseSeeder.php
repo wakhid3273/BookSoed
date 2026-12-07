@@ -24,35 +24,57 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Admin BookSoed',
                 'password' => Hash::make('password'),
-                'role' => 'admin',
+                'role' => User::ROLE_ADMIN,
                 'nim_nip' => '198501012010121001',
+                'location' => null,
                 'is_verified' => true,
             ]
         );
 
-        // 3. Buat Akun Dummy Mahasiswa 1 (Seller)
+        // 2b. Buat Akun Dummy Operator JekSoed
+        User::firstOrCreate(
+            ['email' => 'jeksoed@booksoed.ac.id'],
+            [
+                'name' => 'Operator JekSoed',
+                'password' => Hash::make('password'),
+                'role' => User::ROLE_JEKSOED,
+                'nim_nip' => 'JKS-001',
+                'location' => null,
+                'is_verified' => true,
+            ]
+        );
+
+        // 3. Buat Akun Dummy Mahasiswa 1 (Seller: Haydar) — lokasi Fakultas Teknik (Blater)
         $seller = User::firstOrCreate(
-            ['email' => 'seller@unsoed.ac.id'],
+            ['email' => 'haydar@mhs.unsoed.ac.id'],
             [
-                'name' => 'Budi Penjual',
+                'name' => 'Haydar',
                 'password' => Hash::make('password'),
-                'role' => 'student',
+                'role' => User::ROLE_STUDENT,
                 'nim_nip' => 'H1A021001',
+                'location' => 'FT',
                 'is_verified' => true,
             ]
         );
+        if (! $seller->location) {
+            $seller->update(['location' => 'FT']);
+        }
 
-        // 4. Buat Akun Dummy Mahasiswa 2 (Buyer)
+        // 4. Buat Akun Dummy Mahasiswa 2 (Buyer: Wakhid) — lokasi zona pusat (FMIPA)
         $buyer = User::firstOrCreate(
-            ['email' => 'buyer@unsoed.ac.id'],
+            ['email' => 'wakhid@mhs.unsoed.ac.id'],
             [
-                'name' => 'Siti Pembeli',
+                'name' => 'Wakhid',
                 'password' => Hash::make('password'),
-                'role' => 'student',
+                'role' => User::ROLE_STUDENT,
                 'nim_nip' => 'H1A021002',
+                'location' => 'FMIPA',
                 'is_verified' => true,
             ]
         );
+        if (! $buyer->location) {
+            $buyer->update(['location' => 'FMIPA']);
+        }
 
         // 5. Seed 9 Contoh Buku di Kategori Buku Kuliah, Novel, dan Komik
         $kuliahCat = Category::where('name', 'Buku Kuliah')->first();
@@ -113,7 +135,7 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Tetralogi Buru jilid 1, sampul rapi dan terawat.',
             ],
             [
-                'user_id' => $buyer->id,
+                'user_id' => $seller->id,
                 'category_id' => $novelCat?->id,
                 'title' => 'Laut Bercerita',
                 'author' => 'Leila S. Chudori',
@@ -144,7 +166,7 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Halaman lengkap, tidak ada lipatan.',
             ],
             [
-                'user_id' => $buyer->id,
+                'user_id' => $seller->id,
                 'category_id' => $komikCat?->id,
                 'title' => 'Si Juki: Lika-Liku Anak Kos',
                 'author' => 'Faza Meonk',

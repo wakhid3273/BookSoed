@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\DeliveryController;
+use App\Http\Controllers\JekSoedController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
@@ -93,6 +94,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/orders/{order}/delivery', [DeliveryController::class, 'store'])->name('deliveries.store');
     Route::get('/orders/{order}/delivery', [DeliveryController::class, 'show'])->name('deliveries.show');
     Route::patch('/deliveries/{delivery}/status', [DeliveryController::class, 'updateStatus'])->name('deliveries.update-status');
+});
+
+// ---------------------------------------------------------------
+// Panel Operator JekSoed (Simulasi Pengiriman)
+// ---------------------------------------------------------------
+Route::middleware(['auth', 'jeksoed'])->prefix('jeksoed')->name('jeksoed.')->group(function () {
+    Route::get('/', [JekSoedController::class, 'index'])->name('index');
+    Route::get('/deliveries/{delivery}', [JekSoedController::class, 'show'])->name('deliveries.show');
+    Route::post('/deliveries/{delivery}/advance', [JekSoedController::class, 'advance'])->name('deliveries.advance');
 });
 
 // ---------------------------------------------------------------

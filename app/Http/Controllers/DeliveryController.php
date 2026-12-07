@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Contracts\CheckshotClient;
 use App\Models\Delivery;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Services\DeliveryService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -29,16 +30,28 @@ class DeliveryController extends Controller
             return redirect()->route('deliveries.show', $order);
         }
 
-        if ($order->status !== Order::STATUS_PROCESSING) {
+        if ($eligibilityError = $this->deliveryEligibilityError($order)) {
             return redirect()->route('orders.show', $order)
-                ->withErrors(['order' => 'Pengiriman hanya dapat diatur untuk order berstatus PROCESSING.']);
+                ->withErrors(['order' => $eligibilityError]);
         }
+
+        $order->loadMissing(['seller', 'buyer']);
+
+        if (empty($order->seller?->location)) {
+            return redirect()->route('orders.show', $order)
+                ->withErrors(['order' => 'Penjual belum melengkapi lokasi (fakultas) sehingga pengiriman belum dapat diatur.']);
+        }
+
+        $pickupLocation = $order->seller->location;
 
         return view('deliveries.create', [
             'order' => $order,
+            'pickupLocation' => $pickupLocation,
+            'pickupLabel' => Delivery::locationLabel($pickupLocation),
+            'defaultDestination' => $order->buyer?->location ?? '',
             'faculties' => config('checkshot.faculties', []),
-            'baseFee' => (int) config('checkshot.base_fee', 3000),
-            'interFacultyFee' => (int) config('checkshot.inter_faculty_fee', 5000),
+            'facultyZones' => config('checkshot.faculty_zones', []),
+            'zoneRates' => config('checkshot.zone_rates', []),
             'serviceName' => config('checkshot.service_name', 'JekSoed'),
             'isSimulation' => $this->checkshotClient->isSimulation(),
         ]);
@@ -48,18 +61,51 @@ class DeliveryController extends Controller
     {
         $this->authorize('create', [Delivery::class, $order]);
 
+        if ($order->delivery()->exists()) {
+            return redirect()->route('deliveries.show', $order);
+        }
+
+        if ($eligibilityError = $this->deliveryEligibilityError($order)) {
+            return redirect()->route('orders.show', $order)
+                ->withErrors(['order' => $eligibilityError]);
+        }
+
+        $order->loadMissing('seller');
+        if (empty($order->seller?->location)) {
+            return redirect()->route('orders.show', $order)
+                ->withErrors(['order' => 'Penjual belum melengkapi lokasi (fakultas) sehingga pengiriman belum dapat diatur.']);
+        }
+
         $facultyCodes = array_keys(config('checkshot.faculties', []));
 
         $validated = $request->validate([
-            'delivery_method' => ['required', Rule::in([Delivery::METHOD_COD, Delivery::METHOD_CHECKSHOT])],
-            'pickup_location' => ['required', 'string', Rule::in($facultyCodes)],
+            'delivery_method' => ['required', Rule::in([Delivery::METHOD_CHECKSHOT])],
             'destination' => ['required', 'string', Rule::in($facultyCodes)],
         ]);
 
-        $this->deliveryService->createDeliveryRequest($order, $validated['delivery_method'], $validated);
+        // Abaikan pickup_location dari request; selalu gunakan lokasi penjual
+        $this->deliveryService->createDeliveryRequest($order, $validated['delivery_method'], [
+            'pickup_location' => $order->seller->location,
+            'destination' => $validated['destination'],
+        ]);
 
         return redirect()->route('deliveries.show', $order)
             ->with('status', 'Pengiriman berhasil diatur!');
+    }
+
+    private function deliveryEligibilityError(Order $order): ?string
+    {
+        if (! in_array($order->status, [Order::STATUS_PENDING, Order::STATUS_PROCESSING], true)) {
+            return 'Order sudah dibatalkan atau selesai.';
+        }
+
+        $payment = $order->payment;
+
+        if (! $payment || $payment->isFailed() || ($payment->payment_method === Payment::METHOD_E_WALLET && $payment->isPending())) {
+            return 'Lakukan pembayaran terlebih dahulu untuk mengatur pengiriman.';
+        }
+
+        return null;
     }
 
     public function show(Order $order): View|RedirectResponse

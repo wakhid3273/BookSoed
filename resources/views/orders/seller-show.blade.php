@@ -10,12 +10,22 @@
                 </span>
             </div>
 
-            @if (session('success'))
+            @if (session('success') || session('status'))
                 <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm font-medium flex items-center gap-2">
                     <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                     </svg>
-                    <span>{{ session('success') }}</span>
+                    <span>{{ session('success') ?? session('status') }}</span>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm font-medium">
+                    <ul class="list-disc list-inside space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
             @endif
 
@@ -187,6 +197,85 @@
                     </form>
                 </div>
             @endcan
+
+            <!-- Seller Delivery Card -->
+            @php
+                $serviceName = config('checkshot.service_name');
+                $delivery = $order->delivery;
+            @endphp
+            <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-warm-100 pb-3">
+                    <h3 class="font-bold text-warm-900 text-sm">Pengiriman {{ $serviceName }}</h3>
+                    @if ($delivery)
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">
+                            {{ \App\Models\Delivery::statuses()[$delivery->delivery_status] ?? $delivery->delivery_status }}
+                        </span>
+                    @endif
+                </div>
+
+                @if (! $delivery)
+                    <p class="text-xs text-warm-600">
+                        Pembeli belum mengatur pengiriman {{ $serviceName }}.
+                    </p>
+                @else
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <div>
+                            <span class="text-warm-500 block mb-0.5">Rute Pengiriman</span>
+                            <span class="font-semibold text-warm-900">
+                                {{ \App\Models\Delivery::locationLabel($delivery->pickup_location) }}
+                                →
+                                {{ \App\Models\Delivery::locationLabel($delivery->destination) }}
+                            </span>
+                        </div>
+                        <div>
+                            <span class="text-warm-500 block mb-0.5">Ongkos Kirim</span>
+                            <span class="font-semibold text-brand-700">
+                                Rp {{ number_format($order->delivery_fee, 0, ',', '.') }}
+                            </span>
+                        </div>
+                        @if ($delivery->driver_name)
+                            <div class="sm:col-span-2">
+                                <span class="text-warm-500 block mb-0.5">Driver {{ $serviceName }}</span>
+                                <span class="font-semibold text-warm-900">
+                                    {{ $delivery->driver_name }}
+                                    @if ($delivery->driver_phone)
+                                        ({{ $delivery->driver_phone }})
+                                    @endif
+                                </span>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="pt-3 border-t border-warm-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        @if ($delivery->delivery_status === \App\Models\Delivery::STATUS_DELIVERED)
+                            <p class="text-xs text-warm-600 font-medium">
+                                Buku sudah sampai. Menunggu pembeli mengonfirmasi buku diterima.
+                            </p>
+                        @elseif ($delivery->delivery_status === \App\Models\Delivery::STATUS_COMPLETED)
+                            <p class="text-xs text-emerald-700 font-semibold">
+                                Pengiriman selesai.
+                            </p>
+                        @elseif (in_array($delivery->delivery_status, [\App\Models\Delivery::STATUS_PICKED_UP, \App\Models\Delivery::STATUS_ON_DELIVERY], true))
+                            <p class="text-xs text-brand-700 font-medium">
+                                Buku sedang dalam perjalanan menuju pembeli.
+                            </p>
+                        @elseif ($order->status === \App\Models\Order::STATUS_PENDING)
+                            <p class="text-xs text-amber-800 font-medium">
+                                Proses pesanan terlebih dahulu agar driver {{ $serviceName }} dapat mengambil buku.
+                            </p>
+                        @else
+                            <p class="text-xs text-warm-600 font-medium">
+                                Menunggu driver {{ $serviceName }} mengambil buku.
+                            </p>
+                        @endif
+
+                        <a href="{{ route('deliveries.show', $order) }}"
+                           class="text-xs font-semibold text-brand-700 hover:text-brand-800 underline">
+                            Lihat detail pengiriman
+                        </a>
+                    </div>
+                @endif
+            </div>
 
         </div>
     </div>

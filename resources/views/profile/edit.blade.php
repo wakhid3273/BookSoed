@@ -7,6 +7,12 @@
                 <p class="text-xs text-warm-700 mt-1">Kelola data informasi akun, keamanan password, dan preferensi akun Anda</p>
             </div>
 
+            @if (session('warning'))
+                <div class="p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl text-sm font-medium">
+                    ⚠ {{ session('warning') }}
+                </div>
+            @endif
+
             <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 sm:p-8">
                 <div class="max-w-xl">
                     @include('profile.partials.update-profile-information-form')

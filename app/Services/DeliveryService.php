@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\CheckshotClient;
 use App\Models\Delivery;
 use App\Models\Order;
+use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,17 +23,37 @@ class DeliveryService
     public function createDeliveryRequest(Order $order, string $method, array $data): Delivery
     {
         return DB::transaction(function () use ($order, $method, $data): Delivery {
-            $lockedOrder = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $lockedOrder = Order::query()->with(['payment', 'seller'])->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
-            if ($lockedOrder->status !== Order::STATUS_PROCESSING) {
+            if (! in_array($lockedOrder->status, [Order::STATUS_PENDING, Order::STATUS_PROCESSING], true)) {
                 throw ValidationException::withMessages([
-                    'order' => 'Pengiriman hanya dapat dibuat untuk order berstatus PROCESSING.',
+                    'order' => 'Order sudah dibatalkan atau selesai.',
+                ]);
+            }
+
+            $payment = $lockedOrder->payment;
+            if (! $payment || $payment->isFailed() || ($payment->payment_method === Payment::METHOD_E_WALLET && $payment->isPending())) {
+                throw ValidationException::withMessages([
+                    'order' => 'Lakukan pembayaran terlebih dahulu untuk mengatur pengiriman.',
                 ]);
             }
 
             if ($lockedOrder->delivery()->exists()) {
                 throw ValidationException::withMessages([
                     'order' => 'Pengiriman untuk order ini sudah dibuat.',
+                ]);
+            }
+
+            if ($method !== Delivery::METHOD_CHECKSHOT) {
+                throw ValidationException::withMessages([
+                    'delivery_method' => 'Metode pengiriman yang tersedia hanya '.config('checkshot.service_name', 'JekSoed').'.',
+                ]);
+            }
+
+            $pickupLocation = $lockedOrder->seller?->location;
+            if (empty($pickupLocation)) {
+                throw ValidationException::withMessages([
+                    'order' => 'Penjual belum melengkapi lokasi (fakultas) sehingga pengiriman belum dapat diatur.',
                 ]);
             }
 
@@ -43,7 +64,7 @@ class DeliveryService
             if ($method === Delivery::METHOD_CHECKSHOT) {
                 $dispatch = $this->checkshotClient->dispatchCourier(
                     $lockedOrder,
-                    (string) $data['pickup_location'],
+                    (string) $pickupLocation,
                     (string) $data['destination']
                 );
 
@@ -65,7 +86,7 @@ class DeliveryService
                 'order_id' => $lockedOrder->id,
                 'delivery_method' => $method,
                 'delivery_status' => $status,
-                'pickup_location' => $data['pickup_location'],
+                'pickup_location' => $pickupLocation,
                 'destination' => $data['destination'],
             ], $checkshotData));
         });
@@ -76,6 +97,14 @@ class DeliveryService
      */
     public function updateStatus(Delivery $delivery, string $newStatus): void
     {
+        $delivery->loadMissing('order');
+
+        if ($delivery->order->status === Order::STATUS_PENDING && $newStatus !== Delivery::STATUS_ASSIGNED) {
+            throw ValidationException::withMessages([
+                'order' => 'Penjual belum memproses pesanan.',
+            ]);
+        }
+
         if (! $delivery->canTransitionTo($newStatus)) {
             throw ValidationException::withMessages([
                 'delivery_status' => 'Transisi status pengiriman tidak valid.',

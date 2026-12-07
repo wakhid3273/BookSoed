@@ -33,7 +33,7 @@ class SellerOrderController extends Controller
     {
         $this->authorize('viewAsSeller', $order);
 
-        $order->load(['buyer', 'seller', 'items.book.category', 'payment']);
+        $order->load(['buyer', 'seller', 'items.book.category', 'payment', 'delivery']);
 
         return view('orders.seller-show', compact('order'));
     }
@@ -59,7 +59,7 @@ class SellerOrderController extends Controller
         $this->authorize('confirmCod', $order);
 
         DB::transaction(function () use ($order): void {
-            $ref = 'COD-' . now()->timestamp . '-' . strtoupper(substr(md5(uniqid()), 0, 6));
+            $ref = 'COD-'.now()->timestamp.'-'.strtoupper(substr(md5(uniqid()), 0, 6));
 
             $order->payment->update([
                 'payment_status' => Payment::STATUS_PAID,

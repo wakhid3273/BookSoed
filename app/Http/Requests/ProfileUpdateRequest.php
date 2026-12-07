@@ -16,6 +16,8 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        $facultyCodes = array_keys(config('checkshot.faculties', []));
+
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => [
@@ -25,6 +27,12 @@ class ProfileUpdateRequest extends FormRequest
                 'email',
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
+            ],
+            'location' => [
+                Rule::requiredIf(fn (): bool => $this->user()->isStudent()),
+                'nullable',
+                'string',
+                Rule::in($facultyCodes),
             ],
         ];
     }

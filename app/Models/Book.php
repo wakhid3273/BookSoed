@@ -12,8 +12,12 @@ class Book extends Model
     use HasFactory;
 
     public const STATUS_AVAILABLE = 'AVAILABLE';
+
     public const STATUS_RESERVED = 'RESERVED';
+
     public const STATUS_SOLD = 'SOLD';
+
+    public const STATUS_TAKEN_DOWN = 'TAKEN_DOWN';
 
     protected $fillable = [
         'user_id',
@@ -59,6 +63,7 @@ class Book extends Model
             self::STATUS_AVAILABLE => 'Tersedia',
             self::STATUS_RESERVED => 'Dipesan',
             self::STATUS_SOLD => 'Terjual',
+            self::STATUS_TAKEN_DOWN => 'Di-takedown',
         ];
     }
 

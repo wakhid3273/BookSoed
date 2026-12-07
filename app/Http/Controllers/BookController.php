@@ -6,6 +6,7 @@ use App\Http\Requests\StoreBookRequest;
 use App\Http\Requests\UpdateBookRequest;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Wishlist;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,20 +16,21 @@ use Illuminate\View\View;
 class BookController extends Controller
 {
     use AuthorizesRequests;
+
     /**
      * Public marketplace: tampilkan buku AVAILABLE (dan RESERVED untuk info).
      */
     public function index(Request $request): View
     {
         $query = Book::with(['seller', 'category'])
-            ->whereIn('status', ['AVAILABLE', 'RESERVED'])
+            ->whereIn('status', [Book::STATUS_AVAILABLE, Book::STATUS_RESERVED])
             ->latest();
 
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('author', 'like', "%{$search}%");
+                    ->orWhere('author', 'like', "%{$search}%");
             });
         }
 
@@ -40,7 +42,7 @@ class BookController extends Controller
             $query->where('condition', $request->condition);
         }
 
-        $books      = $query->paginate(12)->withQueryString();
+        $books = $query->paginate(12)->withQueryString();
         $categories = Category::orderBy('name')->get();
 
         return view('books.index', compact('books', 'categories'));
@@ -51,9 +53,28 @@ class BookController extends Controller
      */
     public function show(Book $book): View
     {
+        if ($book->status === Book::STATUS_TAKEN_DOWN) {
+            $user = auth()->user();
+            $isOwnerOrAdmin = $user && ($user->id === $book->user_id || $user->isAdmin());
+            abort_unless($isOwnerOrAdmin, 404);
+        }
+
         $book->load(['seller', 'category']);
 
-        return view('books.show', compact('book'));
+        $sellerRatingAvg = $book->seller->averageRating();
+        $sellerRatingCount = $book->seller->reviewsCount();
+        $isWishlisted = auth()->check()
+            ? Wishlist::where('user_id', auth()->id())
+                ->where('book_id', $book->id)
+                ->exists()
+            : false;
+
+        return view('books.show', compact(
+            'book',
+            'sellerRatingAvg',
+            'sellerRatingCount',
+            'isWishlisted',
+        ));
     }
 
     // ----------------------------------------------------------------
@@ -95,7 +116,7 @@ class BookController extends Controller
 
         $data = $request->validated();
         $data['user_id'] = auth()->id();
-        $data['status']  = 'AVAILABLE';
+        $data['status'] = Book::STATUS_AVAILABLE;
 
         if ($request->hasFile('photo')) {
             $data['photo_path'] = $request->file('photo')->store('books', 'public');
@@ -133,7 +154,7 @@ class BookController extends Controller
         $data = $request->validated();
 
         // Jika RESERVED, kunci harga agar tidak berubah (melindungi transaksi aktif)
-        if ($book->status === 'RESERVED') {
+        if ($book->status === Book::STATUS_RESERVED) {
             $data['price'] = $book->price;
         }
 

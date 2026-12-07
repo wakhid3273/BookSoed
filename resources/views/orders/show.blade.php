@@ -14,6 +14,12 @@
                 </div>
             @endif
 
+            @if ($errors->has('order'))
+                <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm font-medium">
+                    ⚠ {{ $errors->first('order') }}
+                </div>
+            @endif
+
             {{-- Order Header Card --}}
             <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 space-y-4">
                 <div class="flex justify-between items-start border-b border-warm-200 pb-4">
@@ -27,7 +33,10 @@
                 <div class="grid grid-cols-2 gap-4 text-xs pt-1">
                     <div>
                         <span class="text-warm-500 block mb-0.5">Penjual (Seller)</span>
-                        <span class="font-semibold text-warm-900 text-sm">👤 {{ $order->seller->name }}</span>
+                        <span class="font-semibold text-warm-900 text-sm block">👤 {{ $order->seller->name }}</span>
+                        @if ($order->seller->location)
+                            <span class="text-[11px] text-warm-600">📍 {{ \App\Models\Delivery::locationLabel($order->seller->location) }}</span>
+                        @endif
                     </div>
                     <div>
                         <span class="text-warm-500 block mb-0.5">Pembeli (Buyer)</span>
@@ -107,7 +116,14 @@
                 </div>
             </div>
 
-            {{-- SCM Delivery & JekSoed --}}
+            {{-- SCM Delivery --}}
+            @php
+                $canArrangeDelivery = auth()->id() === $order->buyer_id
+                    && in_array($order->status, [\App\Models\Order::STATUS_PENDING, \App\Models\Order::STATUS_PROCESSING], true)
+                    && $order->payment
+                    && ! $order->payment->isFailed()
+                    && ($order->payment->isPaid() || $order->payment->payment_method === \App\Models\Payment::METHOD_COD);
+            @endphp
             <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
@@ -117,18 +133,22 @@
                                 Metode: <span class="font-semibold">{{ $order->delivery->methodLabel() }}</span>
                             </p>
                         @else
-                            <p class="text-xs text-warm-500 mt-1">Pilih COD atau gunakan layanan antar JekSoed.</p>
+                            <p class="text-xs text-warm-500 mt-1">Gunakan layanan antar {{ config('checkshot.service_name') }}.</p>
                         @endif
                     </div>
 
                     @if ($order->delivery)
                         <a href="{{ route('deliveries.show', $order) }}" class="btn-sm-primary text-xs px-5 py-2.5">
-                            📦 Lacak Pengiriman
+                            📦 Lacak Pengiriman {{ config('checkshot.service_name') }}
                         </a>
-                    @elseif (auth()->id() === $order->buyer_id && $order->status !== 'CANCELLED')
+                    @elseif ($canArrangeDelivery)
                         <a href="{{ route('deliveries.create', $order) }}" class="btn-sm-primary text-xs px-5 py-2.5">
-                            🚚 Atur Pengiriman Jeksoed
+                            🚚 Atur Pengiriman {{ config('checkshot.service_name') }}
                         </a>
+                    @elseif (auth()->id() === $order->buyer_id && in_array($order->status, [\App\Models\Order::STATUS_PENDING, \App\Models\Order::STATUS_PROCESSING], true))
+                        <p class="text-xs text-warm-500 italic">
+                            Lakukan pembayaran terlebih dahulu untuk mengatur pengiriman.
+                        </p>
                     @endif
                 </div>
             </div>

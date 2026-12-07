@@ -9,7 +9,7 @@
                     ← Kembali ke Detail Order
                 </a>
                 <h1 class="font-serif text-2xl font-bold text-warm-900 mt-2">
-                    Pilih Metode Pengiriman
+                    Atur Pengiriman {{ $serviceName }}
                 </h1>
                 <p class="text-sm text-warm-500 mt-1">
                     Order #{{ str_pad($order->id, 5, '0', STR_PAD_LEFT) }}
@@ -41,7 +41,25 @@
             @endif
 
             {{-- ── DELIVERY FORM ───────────────────────────────────────── --}}
-            <div class="bg-white rounded-2xl border border-warm-200 shadow-sm overflow-hidden">
+            <div class="bg-white rounded-2xl border border-warm-200 shadow-sm overflow-hidden"
+                 x-data='{
+                    pickup: @json($pickupLocation),
+                    destination: @json(old("destination", $defaultDestination)),
+                    facultyZones: @json($facultyZones),
+                    zoneRates: @json($zoneRates),
+                    get estimatedFee() {
+                        if (!this.destination) return null;
+                        const pZone = this.facultyZones[this.pickup] || "PUSAT";
+                        const dZone = this.facultyZones[this.destination] || "PUSAT";
+                        return (this.zoneRates[pZone] && this.zoneRates[pZone][dZone] !== undefined)
+                            ? this.zoneRates[pZone][dZone]
+                            : 3000;
+                    },
+                    get formattedFee() {
+                        if (this.estimatedFee === null) return "Pilih lokasi tujuan";
+                        return "Rp " + Number(this.estimatedFee).toLocaleString("id-ID");
+                    }
+                 }'>
                 <div class="px-6 py-4 border-b border-warm-100 bg-warm-50/50">
                     <h2 class="font-bold text-warm-900 text-sm">Detail Pengiriman</h2>
                 </div>
@@ -52,90 +70,19 @@
                           class="space-y-6"
                           id="delivery-form">
                         @csrf
+                        <input type="hidden" name="delivery_method" value="{{ \App\Models\Delivery::METHOD_CHECKSHOT }}">
 
-                        {{-- ── Metode Pengiriman ────────────────────── --}}
-                        <div id="delivery-method-section">
-                            <span class="block text-xs font-semibold text-warm-700 uppercase tracking-widest mb-3">
-                                Metode Pengiriman
-                            </span>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {{-- COD Option --}}
-                                <label for="delivery-cod"
-                                       class="relative flex items-start gap-3 p-4 rounded-xl border border-warm-200
-                                              bg-warm-50 cursor-pointer hover:border-brand-300 hover:bg-brand-50/30
-                                              transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
-                                    <input id="delivery-cod"
-                                           name="delivery_method"
-                                           type="radio"
-                                           value="cod"
-                                           {{ old('delivery_method') === 'cod' ? 'checked' : '' }}
-                                           required
-                                           class="mt-0.5 h-4 w-4 text-brand-700 border-warm-300
-                                                  focus:ring-brand-500 focus:ring-2">
-                                    <div>
-                                        <div class="text-sm font-semibold text-warm-900">COD (Bayar di Tempat)</div>
-                                        <div class="text-xs text-warm-500 mt-0.5">Gratis &bull; Serah terima langsung</div>
-                                    </div>
-                                </label>
-
-                                {{-- JekSoed (Checkshot) Option --}}
-                                <label for="delivery-checkshot"
-                                       class="relative flex items-start gap-3 p-4 rounded-xl border border-warm-200
-                                              bg-warm-50 cursor-pointer hover:border-brand-300 hover:bg-brand-50/30
-                                              transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
-                                    <input id="delivery-checkshot"
-                                           name="delivery_method"
-                                           type="radio"
-                                           value="checkshot"
-                                           {{ old('delivery_method', 'checkshot') === 'checkshot' ? 'checked' : '' }}
-                                           class="mt-0.5 h-4 w-4 text-brand-700 border-warm-300
-                                                  focus:ring-brand-500 focus:ring-2">
-                                    <div>
-                                        <div class="flex items-center gap-1.5">
-                                            <span class="text-sm font-semibold text-warm-900">{{ $serviceName }}</span>
-                                            @if ($isSimulation)
-                                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
-                                                    SIMULASI
-                                                </span>
-                                            @endif
-                                        </div>
-                                        <div class="text-xs text-warm-500 mt-0.5">
-                                            Rp {{ number_format($baseFee, 0, ',', '.') }} (sama fakultas) /
-                                            Rp {{ number_format($interFacultyFee, 0, ',', '.') }} (antar fakultas)
-                                        </div>
-                                    </div>
-                                </label>
-                            </div>
-
-                            @error('delivery_method')
-                                <p class="mt-2 text-xs text-red-600">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        {{-- ── Lokasi Penjemputan ───────────────────── --}}
+                        {{-- ── Titik Jemput (Read-Only Lokasi Penjual) ── --}}
                         <div id="pickup-section">
-                            <label for="pickup_location"
-                                   class="block text-xs font-semibold text-warm-700 uppercase tracking-widest mb-2">
-                                Lokasi Penjemputan (Fakultas / Titik Temu)
-                            </label>
-                            <select name="pickup_location"
-                                    id="pickup_location"
-                                    required
-                                    class="w-full bg-warm-50 border border-warm-200 rounded-xl px-4 py-2.5
-                                           text-sm text-warm-900
-                                           focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500
-                                           transition">
-                                <option value="">-- Pilih Fakultas / Titik Penjemputan --</option>
-                                @foreach ($faculties as $code => $label)
-                                    <option value="{{ $code }}" {{ old('pickup_location') === $code ? 'selected' : '' }}>
-                                        {{ $label }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('pickup_location')
-                                <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-                            @enderror
+                            <span class="block text-xs font-semibold text-warm-700 uppercase tracking-widest mb-2">
+                                Titik Jemput (Fakultas Penjual)
+                            </span>
+                            <div class="w-full bg-warm-100 border border-warm-200 rounded-xl px-4 py-2.5 text-sm font-medium text-warm-900">
+                                📍 {{ $pickupLabel }}
+                            </div>
+                            <p class="mt-1 text-[11px] text-warm-500">
+                                Titik jemput otomatis mengikuti lokasi kampus penjual ({{ $order->seller->name }}).
+                            </p>
                         </div>
 
                         {{-- ── Tujuan ───────────────────────────────── --}}
@@ -146,6 +93,7 @@
                             </label>
                             <select name="destination"
                                     id="destination"
+                                    x-model="destination"
                                     required
                                     class="w-full bg-warm-50 border border-warm-200 rounded-xl px-4 py-2.5
                                            text-sm text-warm-900
@@ -153,7 +101,7 @@
                                            transition">
                                 <option value="">-- Pilih Fakultas / Titik Tujuan --</option>
                                 @foreach ($faculties as $code => $label)
-                                    <option value="{{ $code }}" {{ old('destination') === $code ? 'selected' : '' }}>
+                                    <option value="{{ $code }}" {{ old('destination', $defaultDestination) === $code ? 'selected' : '' }}>
                                         {{ $label }}
                                     </option>
                                 @endforeach
@@ -166,7 +114,9 @@
                         {{-- ── Estimasi Ongkir ──────────────────────── --}}
                         <div class="p-4 rounded-xl bg-warm-50 border border-warm-200 flex items-center justify-between text-sm">
                             <span class="text-warm-600 font-medium">Estimasi Ongkos Kirim</span>
-                            <span id="estimated-fee" class="font-bold text-brand-700">Rp 0</span>
+                            <span id="estimated-fee" class="font-bold text-brand-700" x-text="formattedFee">
+                                Pilih lokasi tujuan
+                            </span>
                         </div>
 
                         {{-- ── Submit ───────────────────────────────── --}}
@@ -182,38 +132,35 @@
                 </div>
             </div>
 
+            {{-- ── RINGKASAN TARIF ZONA ────────────────────────────────── --}}
+            <div class="bg-white rounded-2xl border border-warm-200 shadow-xs p-6 space-y-3">
+                <h3 class="font-bold text-warm-900 text-sm">Tabel Ringkas Tarif {{ $serviceName }} (Estimasi Antar-Zona)</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-warm-200 text-warm-600 uppercase">
+                                <th class="py-2 pr-4">Zona Jemput / Tujuan</th>
+                                @foreach (array_keys($zoneRates) as $zoneCol)
+                                    <th class="py-2 px-3 text-right">{{ $zoneCol }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-warm-100 text-warm-800">
+                            @foreach ($zoneRates as $zoneRow => $cols)
+                                <tr>
+                                    <td class="py-2 pr-4 font-semibold">{{ $zoneRow }}</td>
+                                    @foreach (array_keys($zoneRates) as $zoneCol)
+                                        <td class="py-2 px-3 text-right">
+                                            Rp {{ number_format($cols[$zoneCol] ?? 0, 0, ',', '.') }}
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
         </div>
     </div>
-
-    @push('scripts')
-    <script>
-        (function () {
-            const baseFee = {{ $baseFee }};
-            const interFee = {{ $interFacultyFee }};
-            const pickup = document.getElementById('pickup_location');
-            const dest = document.getElementById('destination');
-            const feeEl = document.getElementById('estimated-fee');
-            const radios = document.querySelectorAll('input[name="delivery_method"]');
-
-            function updateFee() {
-                const method = document.querySelector('input[name="delivery_method"]:checked')?.value;
-                if (method !== 'checkshot') {
-                    feeEl.textContent = 'Rp 0 (COD)';
-                    return;
-                }
-                if (!pickup.value || !dest.value) {
-                    feeEl.textContent = 'Pilih lokasi jemput & tujuan';
-                    return;
-                }
-                const fee = pickup.value === dest.value ? baseFee : interFee;
-                feeEl.textContent = 'Rp ' + fee.toLocaleString('id-ID');
-            }
-
-            pickup.addEventListener('change', updateFee);
-            dest.addEventListener('change', updateFee);
-            radios.forEach(r => r.addEventListener('change', updateFee));
-            updateFee();
-        })();
-    </script>
-    @endpush
 </x-app-layout>
