@@ -35,11 +35,23 @@ class DeliveryController extends Controller
                 ->withErrors(['order' => $eligibilityError]);
         }
 
+        $order->loadMissing(['seller', 'buyer']);
+
+        if (empty($order->seller?->location)) {
+            return redirect()->route('orders.show', $order)
+                ->withErrors(['order' => 'Penjual belum melengkapi lokasi (fakultas) sehingga pengiriman belum dapat diatur.']);
+        }
+
+        $pickupLocation = $order->seller->location;
+
         return view('deliveries.create', [
             'order' => $order,
+            'pickupLocation' => $pickupLocation,
+            'pickupLabel' => Delivery::locationLabel($pickupLocation),
+            'defaultDestination' => $order->buyer?->location ?? '',
             'faculties' => config('checkshot.faculties', []),
-            'baseFee' => (int) config('checkshot.base_fee', 3000),
-            'interFacultyFee' => (int) config('checkshot.inter_faculty_fee', 5000),
+            'facultyZones' => config('checkshot.faculty_zones', []),
+            'zoneRates' => config('checkshot.zone_rates', []),
             'serviceName' => config('checkshot.service_name', 'JekSoed'),
             'isSimulation' => $this->checkshotClient->isSimulation(),
         ]);
@@ -58,15 +70,24 @@ class DeliveryController extends Controller
                 ->withErrors(['order' => $eligibilityError]);
         }
 
+        $order->loadMissing('seller');
+        if (empty($order->seller?->location)) {
+            return redirect()->route('orders.show', $order)
+                ->withErrors(['order' => 'Penjual belum melengkapi lokasi (fakultas) sehingga pengiriman belum dapat diatur.']);
+        }
+
         $facultyCodes = array_keys(config('checkshot.faculties', []));
 
         $validated = $request->validate([
             'delivery_method' => ['required', Rule::in([Delivery::METHOD_CHECKSHOT])],
-            'pickup_location' => ['required', 'string', Rule::in($facultyCodes)],
             'destination' => ['required', 'string', Rule::in($facultyCodes)],
         ]);
 
-        $this->deliveryService->createDeliveryRequest($order, $validated['delivery_method'], $validated);
+        // Abaikan pickup_location dari request; selalu gunakan lokasi penjual
+        $this->deliveryService->createDeliveryRequest($order, $validated['delivery_method'], [
+            'pickup_location' => $order->seller->location,
+            'destination' => $validated['destination'],
+        ]);
 
         return redirect()->route('deliveries.show', $order)
             ->with('status', 'Pengiriman berhasil diatur!');

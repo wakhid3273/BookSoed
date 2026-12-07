@@ -14,11 +14,13 @@ class MockCheckshotClient implements CheckshotClient
 {
     public function calculateFee(string $pickupLocation, string $destination): int
     {
-        if ($pickupLocation === $destination) {
-            return (int) config('checkshot.base_fee', 3000);
-        }
+        $pickupZone = (string) config("checkshot.faculty_zones.{$pickupLocation}", 'PUSAT');
+        $destinationZone = (string) config("checkshot.faculty_zones.{$destination}", 'PUSAT');
 
-        return (int) config('checkshot.inter_faculty_fee', 5000);
+        return (int) config(
+            "checkshot.zone_rates.{$pickupZone}.{$destinationZone}",
+            config('checkshot.base_fee', 3000)
+        );
     }
 
     public function dispatchCourier(Order $order, string $pickupLocation, string $destination): array

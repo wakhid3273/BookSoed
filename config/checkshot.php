@@ -37,6 +37,54 @@ return [
         'ASRAMA' => 'Asrama Mahasiswa Unsoed',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Pemetaan Zona Fakultas & Matriks Tarif Antar-Zona
+    |--------------------------------------------------------------------------
+    |
+    | CATATAN: Nilai zona dan tarif di bawah adalah ESTIMASI AWAL dan dapat
+    | disesuaikan sewaktu-waktu tanpa mengubah logika kode.
+    | - PUSAT       : Kampus Pusat Karangwangkal, Purwokerto (termasuk Rektorat & Asrama)
+    | - KEDOKTERAN  : Kampus Kedokteran, Purwokerto (FK)
+    | - PURBALINGGA : Kampus Blater, Purbalingga (FT)
+    |
+    */
+    'faculty_zones' => [
+        'FEB' => 'PUSAT',
+        'FH' => 'PUSAT',
+        'FISIP' => 'PUSAT',
+        'FIB' => 'PUSAT',
+        'FAPERTA' => 'PUSAT',
+        'FAPET' => 'PUSAT',
+        'FABIO' => 'PUSAT',
+        'FMIPA' => 'PUSAT',
+        'FIKES' => 'PUSAT',
+        'FPIK' => 'PUSAT',
+        'REKTORAT' => 'PUSAT',
+        'ASRAMA' => 'PUSAT',
+        'FK' => 'KEDOKTERAN',
+        'FT' => 'PURBALINGGA',
+    ],
+
+    // Matriks tarif simetris (ESTIMASI AWAL, dalam Rupiah)
+    'zone_rates' => [
+        'PUSAT' => [
+            'PUSAT' => 3000,
+            'KEDOKTERAN' => 8000,
+            'PURBALINGGA' => 30000,
+        ],
+        'KEDOKTERAN' => [
+            'PUSAT' => 8000,
+            'KEDOKTERAN' => 3000,
+            'PURBALINGGA' => 35000,
+        ],
+        'PURBALINGGA' => [
+            'PUSAT' => 30000,
+            'KEDOKTERAN' => 35000,
+            'PURBALINGGA' => 3000,
+        ],
+    ],
+
     'mock_drivers' => [
         [
             'name' => 'Andi Pratama',

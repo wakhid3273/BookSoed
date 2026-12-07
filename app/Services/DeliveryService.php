@@ -23,7 +23,7 @@ class DeliveryService
     public function createDeliveryRequest(Order $order, string $method, array $data): Delivery
     {
         return DB::transaction(function () use ($order, $method, $data): Delivery {
-            $lockedOrder = Order::query()->with('payment')->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $lockedOrder = Order::query()->with(['payment', 'seller'])->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if (! in_array($lockedOrder->status, [Order::STATUS_PENDING, Order::STATUS_PROCESSING], true)) {
                 throw ValidationException::withMessages([
@@ -50,6 +50,13 @@ class DeliveryService
                 ]);
             }
 
+            $pickupLocation = $lockedOrder->seller?->location;
+            if (empty($pickupLocation)) {
+                throw ValidationException::withMessages([
+                    'order' => 'Penjual belum melengkapi lokasi (fakultas) sehingga pengiriman belum dapat diatur.',
+                ]);
+            }
+
             $deliveryFee = 0;
             $status = Delivery::STATUS_PENDING;
             $checkshotData = [];
@@ -57,7 +64,7 @@ class DeliveryService
             if ($method === Delivery::METHOD_CHECKSHOT) {
                 $dispatch = $this->checkshotClient->dispatchCourier(
                     $lockedOrder,
-                    (string) $data['pickup_location'],
+                    (string) $pickupLocation,
                     (string) $data['destination']
                 );
 
@@ -79,7 +86,7 @@ class DeliveryService
                 'order_id' => $lockedOrder->id,
                 'delivery_method' => $method,
                 'delivery_status' => $status,
-                'pickup_location' => $data['pickup_location'],
+                'pickup_location' => $pickupLocation,
                 'destination' => $data['destination'],
             ], $checkshotData));
         });
@@ -92,9 +99,9 @@ class DeliveryService
     {
         $delivery->loadMissing('order');
 
-        if ($delivery->order->status === Order::STATUS_PENDING) {
+        if ($delivery->order->status === Order::STATUS_PENDING && $newStatus !== Delivery::STATUS_ASSIGNED) {
             throw ValidationException::withMessages([
-                'order' => 'Proses pesanan terlebih dahulu sebelum menyerahkan buku ke driver.',
+                'order' => 'Penjual belum memproses pesanan.',
             ]);
         }
 
